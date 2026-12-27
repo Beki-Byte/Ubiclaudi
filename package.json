@@ -1,0 +1,17 @@
+{
+  "name": "ueberraschung",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js",
+    "check": "npm test && npm run build && node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource/bagel-fat-one": "^6.0.0",
+    "esbuild": "^0.25.12",
+    "three": "^0.180.0"
+  }
+}
