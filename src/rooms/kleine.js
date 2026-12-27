@@ -38,7 +38,7 @@ export function wetter(app, tag) {
 }
 
 function vorschlag(app, x, y, skip = []) {
-  const v = suggest({ x, y, uses: app.store.all('use'), skip });
+  const v = suggest({ x, y, uses: app.store.all('use'), skip: [...skip, ...Object.keys(app.mich.weg)], gern: app.mich.gut.map((g) => g.t) });
   if (!v || skip.length > 2) { app.home(); return; }
   const s = app.ui.sheet(weatherName(x, y));
   s.add(h('p', {}, x < 0 ? 'Das darf so sein. Falls du etwas tun magst:' : 'Schön, dass du kurz hingeschaut hast. Falls du magst:'),
@@ -124,12 +124,13 @@ export function lager(app) {
   const today = dayKey();
   const s = ui.sheet('Heute schon?');
   const nudge = h('p.leise', { 'aria-live': 'polite' });
-  const list = h('div', {}, NEEDS.map((n) => {
+  const NB = NEEDS.filter((n) => !(n.id === 'essen' && app.mich.br.essen) && !(n.id === 'koerper' && ('bewegen' in app.mich.weg || app.mich.br.kraft)));
+  const list = h('div', {}, NB.map((n) => {
     const has = () => store.all('need').find((i) => i.d.need === n.id && dayKey(i.d.t) === today);
     const b = h('button.schalter', { type: 'button', role: 'switch', 'aria-checked': String(!!has()), onclick: () => { const it = has(); if (it) store.remove(it.id); else { store.add('need', { need: n.id }); sound.pluck(NEEDS.indexOf(n) + 1, 0.4); } b.setAttribute('aria-checked', String(!it)); hint(); } }, h('span', {}, n.name), h('i'));
     return b;
   }));
-  const hint = () => { const done = new Set(store.all('need').filter((i) => dayKey(i.d.t) === today).map((i) => i.d.need)); const miss = NEEDS.filter((n) => !done.has(n.id)); nudge.textContent = miss.length ? miss[0].nudge : 'Alles da. Mehr braucht ein Tag nicht.'; };
+  const hint = () => { const done = new Set(store.all('need').filter((i) => dayKey(i.d.t) === today).map((i) => i.d.need)); const miss = NB.filter((n) => !done.has(n.id)); nudge.textContent = miss.length ? miss[0].nudge : 'Alles da. Mehr braucht ein Tag nicht.'; };
   hint();
   s.add(nudge, list, h('p.leise.klein', {}, 'Kein Punktestand. Morgen fängt es einfach neu an.'), btn('Fertig', () => { store.add('use', { tool: 'lager', q: app.q() }); app.home(); }, 'haupt'));
   const days = visitDays(store), here = GUESTS.filter((g) => g.day <= days);

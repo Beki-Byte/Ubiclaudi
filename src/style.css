@@ -218,3 +218,26 @@ td,th{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--pelz3)}
 .ansage{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
 @media(forced-colors:active){.wahl button,.haupt,.neben,.wort,.gang{border:2px solid}}
+
+/* Das gehört zu mir */
+.warum{display:block;color:var(--leise);font-size:.92em;line-height:1.4;font-weight:400}
+.schalter{padding:8px 0}
+.treffer{gap:9px}
+.karten{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.karten .reihe{margin-top:6px}
+pre.zitat{font:inherit;margin:0}
+.plan{margin:0;padding:0 0 0 30px;display:grid;gap:16px}
+.plan li::marker{font:400 22px Titel,sans-serif;color:var(--ocker)}
+.plan p{white-space:pre-wrap;overflow-wrap:anywhere}
+.zeigekarte{position:absolute;inset:0;z-index:5;background:#fff3d6;color:#1d130e;display:flex;flex-direction:column;padding:calc(20px + var(--st)) 22px calc(18px + var(--sb))}
+.zeigekarte p{flex:1;display:grid;place-content:center;text-align:center;font-weight:750;line-height:1.16;font-size:clamp(28px,calc(112vmin / sqrt(var(--n))),96px);overflow-wrap:break-word;outline:none;text-wrap:balance}
+.zeigekarte .reihe{justify-content:center}
+.zeigekarte .neben{background:#e9d3a4;color:#1d130e}
+.zeigekarte .neben:hover{background:#dfc48c}
+.gross body{font-size:21px}
+.gross .klein,.gross .mini,.gross .wort{font-size:19px}
+.gross input,.gross textarea{font-size:21px!important}
+.gross .inhalt h3,.gross .gang b{font-size:25px}
+.lesen body{line-height:1.72;letter-spacing:.035em;word-spacing:.14em}
+.lesen h1,.lesen h2,.lesen h3,.lesen .gang b,.lesen .ansage,.lesen .wer b{font-family:Lese,system-ui,sans-serif!important;font-weight:750!important}
+.ruhig *,.ruhig *::after{animation:none!important;transition:none!important}

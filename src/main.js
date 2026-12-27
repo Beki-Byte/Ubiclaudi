@@ -27,6 +27,11 @@ import { tee } from './rooms/tee.js';
 import { warum } from './rooms/warum.js';
 import { alles, RUNDEN } from './rooms/alles.js';
 import { ich } from './rooms/ich.js';
+import { mich } from './rooms/mich.js';
+import { zeigen } from './rooms/zeigen.js';
+import { plan } from './rooms/plan.js';
+import { laternen } from './rooms/laternen.js';
+import { einrichten, vorne, NAMEN } from './mich.js';
 import { kenne } from './ticks.js';
 import { reihen } from './decke.js';
 import { nacht } from './sterne.js';
@@ -37,7 +42,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -70,12 +75,20 @@ const ui = {
 const app = {
   store, sound, ui, world: null,
   onLeave: (f) => leavers.push(f),
-  go(name, arg) { if (store.locked) return; room = name; if (runde && RUNDEN[runde.k].steps[runde.i]?.[0] === name) runde.drin = true; ROOMS[name](app, arg); },
-  runde(k) { runde = { k, i: 0, drin: false }; app.go(RUNDEN[k].steps[0][0]); },
+  go(name, arg) { if (store.locked) return; room = name; if (runde && runde.steps[runde.i]?.[0] === name) runde.drin = true; ROOMS[name](app, arg); },
+  runde(k) { runde = { k, i: 0, drin: false, steps: RUNDEN[k].steps.filter(([id]) => !(id in app.mich.weg) && !(id === 'morgen' && app.mich.br.schlaf)) }; app.go(runde.steps[0][0]); },
   pref: (k, d) => store.one('wahl')?.[k] ?? d,
   setPref: (k, v) => store.setOne('wahl', { [k]: v }),
   q() { const m = store.all('mood').at(-1); return m && Date.now() - m.d.t < 3 * 3600e3 ? quadrant(m.d.x, m.d.y) : null; },
-  dim: (v) => { dark.style.opacity = v; },
+  dim: (v) => { dark.style.opacity = Math.max(v, app.mich.br.dunkel ? 0.3 : 0); },
+  // Was gehört zu dir? Daraus wird die Einrichtung. Gesperrt gilt nichts davon.
+  mich: einrichten(null),
+  applyMich() {
+    app.mich = einrichten(store.locked ? null : store.one('mich')); const b = app.mich.br, c = document.documentElement.classList;
+    for (const k of ['gross', 'lesen', 'ruhig']) c.toggle(k, !!b[k]);
+    world?.ruhe?.({ still: !!b.ruhig, sanft: !!b.sanft }); if (sound.on) sound.setVolume(app.laut()); if (room === 'home') app.dim(0);
+  },
+  laut: (v = app.pref('laut', 0.8)) => v * (app.mich.br.leise ? 0.5 : 1),
 
   // Nach jedem Werkzeug dieselbe kurze Frage. Daraus lernt der Vorschlag.
   after(sheet, tool, extra = {}) {
@@ -88,7 +101,7 @@ const app = {
 
   // --- Ton ---
   needSound() { if (!sound.on) app.setSound(true, false); },
-  setSound(v, keep = true) { if (v) sound.volume = app.pref('laut', 0.8); if (!sound.enable(v)) { say('Ton geht in diesem Browser leider nicht.'); return; } if (v) app.autoSound(0.8); if (keep) app.setPref('ton', v); const b = document.getElementById('tonknopf'); if (b) tonKnopf(b); },
+  setSound(v, keep = true) { if (v) sound.volume = app.laut(); if (!sound.enable(v)) { say('Ton geht in diesem Browser leider nicht.'); return; } if (v) app.autoSound(0.8); if (keep) app.setPref('ton', v); const b = document.getElementById('tonknopf'); if (b) tonKnopf(b); },
   autoSound(glide = 2.5) { if (!sound.on) return; const own = app.pref('mischung', null); sound.mix(own || autoMix(world.st.now, 1 - world.daylight(), world.st.season || { summer: 0, winter: 0 }, app.pref('ort', 'steppe')), glide); },
 
   // --- Welt an die Daten anpassen ---
@@ -102,8 +115,9 @@ const app = {
   applyBilder() { world.himmel.own(store.all('bild').map((b) => ({ id: b.id, l: linien(b.d) }))); },
   applyTurm() { if (room !== 'stapeln') world.stapel.set(app.pref('turm', null) || []); },
   applyFlicken(neu) { const d = store.one('ticke') || {}; world.flicken.set([...kenne(d), ...kenne(d, 'mal')].map((k) => k.id), neu); },
-  applyNeu() { app.applyFlicken(); app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); },
+  applyNeu() { app.applyMich(); app.applyFlicken(); app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); },
   applyAll() { app.applyNeu(); app.applyWeather(); app.applyMoments(); app.applyBundles(); app.applyStones(); app.applyGuests(); app.setCoat(store.one('ich')?.mantel || 'rost', false); world.dream(dreamWaits()); },
+  applyTraum() { world.dream(dreamWaits()); },
   setCoat(k, keep = true) { world.person.setCoat(world.COATS[k] || world.COATS.rost); if (keep) store.setOne('ich', { mantel: k }); },
 
   keepAwake() { let lock = null, gone = false; const ask = () => navigator.wakeLock?.request?.('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); ask(); const v = () => !document.hidden && !gone && ask(); document.addEventListener('visibilitychange', v); return () => { if (gone) return; gone = true; lock?.release?.().catch?.(() => {}); document.removeEventListener('visibilitychange', v); }; },
@@ -135,11 +149,13 @@ function hinweis() {
   const weg = app.pref('weg', null);
   if (weg && Date.now() - weg.t < 12 * 3600e3) return ['Wieder da?', 'Stein hinlegen', () => app.go('raus')];
   const hr = new Date().getHours();
-  if (hr >= 5 && hr < 12 && store.all('sleep').length && !store.all('sleep').some((s) => dayKey(s.d.t) === dayKey())) return ['Wie war die Nacht?', 'Eintragen', () => app.go('morgen')];
+  if (!app.pref('laterne', 0) && (store.one('mich')?.t || kenne(store.one('ticke') || {}).length > 2)) return ['Er hat sich bewegt.', 'Nachsehen', () => app.go('laternen')];
+  if (hr >= 5 && hr < 12 && !app.mich.br.schlaf && store.all('sleep').length && !store.all('sleep').some((s) => dayKey(s.d.t) === dayKey())) return ['Wie war die Nacht?', 'Eintragen', () => app.go('morgen')];
   if (dreamWaits() && store.all('visit').length > 1) return ['Über seinem Kopf hängt noch ein Traum.', 'Anschauen', () => app.go('traum')];
   if (!app.pref('heft', 0)) return ['Er hat dir ein Heft ans Zelt gelegt.', 'Aufschlagen', () => app.go('ich')];
+  if (!app.pref('michda', 0)) return ['Soll hier etwas anders sein, damit es zu dir passt?', 'Einrichten', () => app.go('mich')];
   const ev = nacht(), nachts = world.daylight() < 0.3;
-  if (nachts && !world.flach && app.pref('sah', '') !== dayKey()) {
+  if (nachts && !world.flach && !app.mich.br.sanft && app.pref('sah', '') !== dayKey()) {
     const f = () => { app.setPref('sah', dayKey()); app.go('sterne'); };
     if (ev.strom) return ['Heute Nacht fallen Sternschnuppen.', 'Hinsehen', f];
     if (ev.nordlicht) return ['Über ihm hängt heute ein Nordlicht.', 'Hinsehen', f];
@@ -152,8 +168,8 @@ function naechste() {
   if (!runde) return null;
   const r = RUNDEN[runde.k];
   if (runde.drin) { runde.drin = false; runde.i++; }
-  if (runde.i >= r.steps.length) { runde = null; say(r.ende, 5000); return null; }
-  const [id, text] = r.steps[runde.i];
+  if (runde.i >= runde.steps.length) { runde = null; say(r.ende, 5000); return null; }
+  const [id, text] = runde.steps[runde.i];
   return [`Als Nächstes: ${text}`, 'Weiter', () => app.go(id), 'Reicht', () => { runde = null; home(); }];
 }
 
@@ -174,7 +190,7 @@ function home() {
       h('div.knoepfe', {}, ton, h('button.rund', { type: 'button', 'aria-label': 'Rückblick', onclick: go('rueckblick') }, icon('buch')), h('button.rund', { type: 'button', 'aria-label': 'Einstellungen', onclick: go('mehr') }, icon('mehr')))),
     h('main.fuss', {},
       note ? h(`div.hinweis${note[3] ? '.zwei' : ''}`, {}, h('span', {}, note[0]), btn(note[1], note[2], 'mini'), note[3] ? btn(note[3], note[4], 'mini') : null) : null, q,
-      h('nav.wahl', { 'aria-label': 'Was brauchst du' }, btn('Anlehnen', go('atmen'), ''), btn('Kraulen', go('kraulen'), ''), btn('Abgeben', go('abgeben'), ''), btn('Bewegen', go('bewegen'), ''), btn('Schlafen', go('schlafen'), ''), btn('Lichtblick', go('licht'), ''), btn('Noch mehr', go('alles'), ''), btn('Zu viel gerade', go('viel'), 'viel'))));
+      h('nav.wahl', { 'aria-label': 'Was brauchst du' }, vorne(app.mich, world.flach).map((n) => btn(NAMEN[n], go(n), '')), btn('Noch mehr', go('alles'), ''), btn('Zu viel gerade', go('viel'), 'viel'))));
   root.replaceChildren(el);
   q.focus({ preventScroll: true });
 }
@@ -247,7 +263,7 @@ function besuch() {
 }
 
 function schloss() {
-  leave(); room = 'schloss'; back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0); world.flicken.set([]); world.decke.set([]); world.himmel.own([]);
+  leave(); room = 'schloss'; app.applyMich(); back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0); world.flicken.set([]); world.decke.set([]); world.himmel.own([]);
   const i = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Schlosswort', placeholder: 'Dein Schlosswort' });
   const msg = h('p', { role: 'alert' });
   const ok = btn('Aufschließen', async () => { ok.disabled = true; ok.textContent = 'Moment …'; const r = await store.unlock(i.value); ok.disabled = false; ok.textContent = 'Aufschließen'; if (!r) { msg.textContent = 'Das war es nicht. Versuch es noch einmal.'; i.select(); } }, 'haupt', { style: { 'align-self': 'flex-start' } });
@@ -273,7 +289,7 @@ function fallbackWorld() {
   requestAnimationFrame(loop);
   const no = () => {};
   const dinge = { set: no, hold: no, move: no, drop: no, fall: no, wobble: no, onLand: no }, him = { own: no, lines: no, chosen: no, shoot: no, dirs: [], names: [] };
-  return { flach: true, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
+  return { flach: true, ruhe: no, laternen: { start: no, stop: no, los: no, pick: () => null, blink: no }, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
 }
 
 (async () => {
@@ -316,7 +332,7 @@ function fallbackWorld() {
 function hot() {
   const hs = globalThis.claude?.hot; if (!hs) return;
   hs.snapshot?.(() => ({ room, f: [...root.querySelectorAll('textarea[id],input[id]:not([type=password])')].map((e) => [e.id, e.value]) }));
-  const put = (d) => { if (!d?.room || store.locked) return; if (ROOMS[d.room] && !['viel', 'traum', 'kraulen', 'augen', 'sortieren', 'sterne', 'stapeln', 'zupfen', 'tee'].includes(d.room)) app.go(d.room); for (const [i, v] of d.f || []) { const e = document.getElementById(i); if (e && v) e.value = v; } };
+  const put = (d) => { if (!d?.room || store.locked) return; if (ROOMS[d.room] && !['viel', 'traum', 'kraulen', 'augen', 'sortieren', 'sterne', 'stapeln', 'zupfen', 'tee', 'laternen', 'zeigen'].includes(d.room)) app.go(d.room); for (const [i, v] of d.f || []) { const e = document.getElementById(i); if (e && v) e.value = v; } };
   if (hs.ready) hs.ready(put); else put(hs.data);
 }
 if (location.hash === '#probe') Object.assign(globalThis, { __app: app });

@@ -12,7 +12,7 @@ export function klangraum(app) {
   const pick = (v) => { for (const b of wahl.children) b.setAttribute('aria-checked', String(b.dataset.v === v)); };
   const wahl = choice('Mischung', [['auto', 'Passend zum Wetter'], ...Object.keys(MIXES).map((k) => [k, k])], own ? null : 'auto', (v) => { if (v === 'auto') { app.setPref('mischung', null); app.autoSound(); regler({ ...sound.levels }); } else { const m = { ...MIXES[v] }; app.setPref('mischung', m); sound.mix(m, 0.8); regler(m); } });
   regler({ ...(own || sound.levels) });
-  s.add(wahl, range('Lautstärke', sound.volume, (v) => { sound.setVolume(v); app.setPref('laut', v); }), box, btn('Ton ausschalten', () => { app.setSound(false); app.home(); }));
+  s.add(wahl, range('Lautstärke', app.pref('laut', 0.8), (v) => { sound.setVolume(app.laut(v)); app.setPref('laut', v); }), box, btn('Ton ausschalten', () => { app.setSound(false); app.home(); }));
 }
 
 export function mehr(app) {
@@ -23,7 +23,7 @@ export function mehr(app) {
   const n1 = h('input', { type: 'text', id: 'sein-name', maxLength: 24, value: me.riese || '' }), n2 = h('input', { type: 'text', id: 'dein-name', maxLength: 24, value: me.name || '' });
   const save = () => { store.setOne('ich', { riese: n1.value.trim() || 'Großer', name: n2.value.trim() }); };
   n1.addEventListener('change', save); n2.addEventListener('change', save);
-  s.add(h('label.feld', {}, 'Sein Name', n1), h('label.feld', {}, 'Dein Name', n2), h('div', {}, h('b', {}, 'Dein Mantel'), maentel(app)), btn('Klang mischen', () => klangraum(app)), btn('Hilfe und dein Zettel', () => app.go('hilfe')));
+  s.add(h('label.feld', {}, 'Sein Name', n1), h('label.feld', {}, 'Dein Name', n2), h('div', {}, h('b', {}, 'Dein Mantel'), maentel(app)), btn('Das gehört zu mir', () => app.go('mich'), 'haupt'), btn('Klang mischen', () => klangraum(app)), btn('Hilfe und dein Zettel', () => app.go('hilfe')));
 
   s.add(h('h3', {}, 'Schloss'));
   if (store.lock) s.add(h('p', {}, 'Deine Einträge sind verschlüsselt. Nach jedem Neuladen fragt die Seite nach deinem Wort.'), h('div.reihe', {}, btn('Jetzt zusperren', () => store.relock()), app.confirmBtn('Schloss entfernen', 'Wirklich entfernen', async () => { await store.disableLock(); say('Das Schloss ist weg.'); mehr(app); })));
@@ -47,6 +47,8 @@ const QUELLEN = [
   ['Gefühle zu benennen, macht sie im Schnitt etwas leiser.', 'Torre und Lieberman 2018', 'https://journals.sagepub.com/doi/10.1177/1754073917742706'],
   ['Aufschieben ist oft ein Umgang mit Gefühlen, nicht mit Zeit.', 'Sirois und Pychyl 2013', 'https://doi.org/10.1111/spc3.12011'],
   ['Wer etwa zwei Stunden pro Woche im Grünen ist, berichtet öfter von Wohlbefinden. Das ist ein Zusammenhang, kein Beweis.', 'White u. a. 2019', 'https://doi.org/10.1038/s41598-019-44097-3'],
+  ['Namen der Diagnosen: ICD-10-GM 2024, unverändert übernommen.', 'Bundesinstitut für Arzneimittel und Medizinprodukte (BfArM)', 'https://www.bfarm.de/DE/Kodiersysteme/Klassifikationen/ICD/ICD-10-GM/_node.html'],
+  ['Ein vorher geschriebener Plan für Krisen: Warnzeichen, was allein hilft, wen man anruft.', 'Safety-Plan für Jugendliche, Fachartikel', 'https://pubmed.ncbi.nlm.nih.gov/41017200/'],
   ['Nachts aufstehen, wenn man sich im Bett ärgert, und erst müde zurückgehen.', 'Ratgeber der DGSM', 'https://www.dgsm.de/fileadmin/dgsm/Patientenratgeber/03_DGSM-Ein-und-Durchschlafstoerungen_barrierefrei.pdf'],
 ];
 export function maentel(app) {

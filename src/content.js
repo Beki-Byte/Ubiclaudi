@@ -151,6 +151,9 @@ export const MOVES = {
   kniebeuge: { name: 'Kleine Kniebeugen', say: 'Als würdest du dich fast auf einen Hocker setzen. Und wieder hoch.', secs: 40, view: 70, beat: 2, poses: [P({ l: [8, 6, 10], r: [8, 6, 10] }), P({ bend: 30, l: [96, 6, 6], r: [96, 6, 6], lb: [66, 8, 74], rb: [66, 8, 74], nod: -18 })] },
   schuetteln: { name: 'Ausschütteln', say: 'Hände, Arme, Beine: alles schütteln. Albern aussehen ist erlaubt.', secs: 40, view: 15, beat: 0.14, poses: [P({ l: [38, 26, 60], r: [58, 20, 34], lb: [8, 4, 14], twist: 4, tilt: 3 }), P({ l: [60, 20, 32], r: [36, 28, 62], rb: [8, 4, 14], twist: -4, tilt: -3 })] },
   umarmen: { name: 'Auf und zu', say: 'Arme weit auf, Brust offen. Dann umarm dich selbst, fest.', secs: 45, view: 25, beat: 2.6, poses: [P({ l: [0, 92, 6], r: [0, 92, 6], chest: -14, nod: -10 }), P({ l: [58, -14, 118, 88], r: [46, -14, 118, 88], chest: 14, nod: 16 })] },
+  sitzhoch: { name: 'Lang werden', say: 'Auch im Sitzen: Scheitel nach oben, Schultern fallen lassen. Weiteratmen.', secs: 40, view: 25, beat: 3, poses: [P({ shrug: 0, l: [6, 8, 12], r: [6, 8, 12] }), P({ shrug: 0.7, l: [10, 14, 10], r: [10, 14, 10], chest: -5 })] },
+  sitzauf: { name: 'Auf und zu', say: 'Arme locker öffnen, dann vor dir zusammenbringen. Nur so weit, wie es angenehm ist.', secs: 40, view: 25, beat: 2.8, poses: [P({ l: [20, 52, 20], r: [20, 52, 20], chest: -5 }), P({ l: [58, 4, 60], r: [58, 4, 60], chest: 6 })] },
+  sitzhaende: { name: 'Hände ausschütteln', say: 'Nur die Hände. Wie nach dem Waschen, wenn kein Handtuch da ist.', secs: 30, view: 15, beat: 0.2, poses: [P({ l: [38, 18, 70], r: [48, 16, 50] }), P({ l: [48, 16, 50], r: [38, 18, 70] })] },
   zehen: { name: 'Hoch auf die Zehen', say: 'Langsam hoch, kurz bleiben, noch langsamer runter.', secs: 35, view: 60, beat: 1.8, poses: [P({ l: [2, 9, 8], r: [2, 9, 8] }), P({ heel: 1, l: [2, 13, 8], r: [2, 13, 8], chest: -4 }), P({ heel: 1, l: [2, 13, 8], r: [2, 13, 8], chest: -4 })] },
   pendeln: { name: 'Bein pendeln', say: 'Halt dich irgendwo fest und lass ein Bein schwingen. Nach der Hälfte wechseln.', secs: 50, view: 74, beat: 0.9, swap: true, poses: [P({ lb: [34, 2, 6], l: [-14, 8, 14], r: [18, 34, 20] }), P({ lb: [-24, 2, 18], l: [20, 8, 14], r: [18, 34, 20] })] },
 };
@@ -160,6 +163,7 @@ export const ROUTINES = [
   { id: 'tisch', name: 'Weg vom Tisch', why: 'Für Nacken und Rücken nach langem Sitzen.', moves: ['schultern', 'nackenSeite', 'nackenDrehen', 'umarmen', 'katze', 'drehen'] },
   { id: 'raus', name: 'Dampf ablassen', why: 'Wenn zu viel Strom auf der Leitung ist.', moves: ['schuetteln', 'knie', 'drehen', 'kniebeuge', 'schuetteln', 'abrollen'] },
   { id: 'aus', name: 'Runterkommen', why: 'Langsam, zum Tagesende.', moves: ['stehen', 'nackenSeite', 'seite', 'katze', 'abrollen', 'stehen'] },
+  { id: 'sitz', name: 'Im Sitzen', why: 'Ohne Hüpfen, Bücken und Dehnen bis zum Anschlag.', moves: ['sitzhoch', 'sitzauf', 'sitzhaende'], secs: 40, sitz: true },
 ];
 
 // --- Klang ----------------------------------------------------------------

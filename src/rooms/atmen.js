@@ -8,9 +8,9 @@ export function atmen(app) {
   world.view('anlehnen'); world.act('lean');
   const s = ui.sheet('Anlehnen');
   const why = { finger: 'Du drückst beim Einatmen und lässt los beim Ausatmen. Er übernimmt erst dein Tempo und wird dann langsam ruhiger. Du musst nichts richtig machen.', bauch: 'Leg das Handy oder Tablet auf deinen Bauch und mach die Augen zu. Er atmet, wie du atmest. Du hörst es.', vor: 'Er gibt den Takt vor, du gehst mit.' };
-  let mode = app.pref('atemart', 'finger'), pat = app.pref('atemmuster', 'lang');
+  let mode = app.pref('atemart', 'finger'), sanft = app.mich.br.atem, pat = sanft ? 'lang' : app.pref('atemmuster', 'lang');
   const text = h('p', {}, why[mode]);
-  const pats = h('div', { hidden: mode !== 'vor' }, choice('Muster', Object.entries(PATTERNS).map(([k, p]) => [k, p.name]), pat, (v) => { pat = v; app.setPref('atemmuster', v); hint.textContent = PATTERNS[v].hint; }), h('p.leise', { style: { 'margin-top': '10px' } }));
+  const pats = h('div', { hidden: mode !== 'vor' }, choice('Muster', Object.entries(PATTERNS).filter(([k]) => !sanft || k === 'lang').map(([k, p]) => [k, p.name]), pat, (v) => { pat = v; app.setPref('atemmuster', v); hint.textContent = PATTERNS[v].hint; }), h('p.leise', { style: { 'margin-top': '10px' } }));
   const hint = pats.lastChild; hint.textContent = PATTERNS[pat].hint;
   const canFeel = !app.noMotion && 'DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches;
   s.add(

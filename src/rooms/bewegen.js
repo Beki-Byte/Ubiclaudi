@@ -9,7 +9,8 @@ export function bewegen(app) {
   world.view('lager'); world.act('sit');
   const s = ui.sheet('Bewegen');
   s.add(h('p', {}, 'Der kleine Mensch macht vor. Du machst mit, so weit es sich gut anfühlt.'),
-    ...ROUTINES.map((r) => h('button.gang', { type: 'button', onclick: () => spielen(app, r) }, h('b', {}, r.name), h('span', {}, `${r.why} ${Math.round(len(r) / 60) || 1} Min.`))),
+    app.mich.br.kraft ? h('p.zitat', {}, 'Hör auf, solange du noch könntest. Das zählt als gut gemacht.') : null,
+    ...ROUTINES.filter((r) => !app.mich.br.sitzen || r.sitz).map((r) => h('button.gang', { type: 'button', onclick: () => spielen(app, r) }, h('b', {}, r.name), h('span', {}, `${r.why} ${Math.round(len(r) / 60) || 1} Min.`))),
     h('button.gang', { type: 'button', onclick: () => app.go('raus') }, h('b', {}, 'Kurz raus'), h('span', {}, 'Eine Karte, ein kleiner Grund, vor die Tür zu gehen.')),
     h('button.gang', { type: 'button', onclick: () => app.go('augen') }, h('b', {}, 'Augen ausruhen'), h('span', {}, 'Nach langem Schauen auf Bildschirme. 1 ½ Min.')),
     hasVoice() ? toggle('Übungen vorlesen', app.pref('vorlesen', true), (v) => app.setPref('vorlesen', v)) : null,

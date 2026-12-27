@@ -1,3 +1,4 @@
+import { buildLaternen } from './laternen.js';
 import * as THREE from 'three';
 import { U, srgb } from './shared.js';
 import { buildGiant } from './giant.js';
@@ -27,6 +28,7 @@ const VIEWS = {
   stapeln: { p: [PLATZ[0], 2.3, 29], t: [PLATZ[0], 1.55, 19.6], wide: 7.4, tall: 4.4, tt: [PLATZ[0], 1.3, 19.6] },
   zelt:    { p: [8, 3.6, 28], t: [9.9, 1.45, 15.8], wide: 9.5, tall: 6.2, tt: [10, 0.75, 15.8] },
   ort:     { p: [4, 8.5, 56], t: [1, 5.6, 0], wide: 60, tall: 34, tt: [-1, 5, 2] },
+  laternen:{ p: [-17, 5.4, 32], t: [-9.6, 5.7, 6], wide: 25, tall: 14, tt: [-9.6, 4.6, 6], pt: [-15, 4.6, 34] },
   himmel:  { p: [-1, 2.6, 34], t: [-2, 13, 0], wide: 26, tall: 17, tt: [-3, 11, 0] },
 };
 const S = THREE.MathUtils.smoothstep;
@@ -59,6 +61,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   const himmel = buildHimmel(), orte = buildOrte(scene), decke = buildDecke(), stapel = buildStapel();
   scene.add(himmel.group, decke.mesh, stapel.group);
   smoke.material.uniforms.uScale = glowScale;
+  const laternen = buildLaternen(); scene.add(...laternen.objs);
   const probe = new THREE.Object3D();
 
   // --- Zustand ---
@@ -108,9 +111,9 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     const ph = moonPhase(t);
     const s = sun(t), m = sun(t - ph * 86400000);
     const ev = nacht(t); st.ev = ev;
-    sky.set({ sun: s, moon: m, phase: ph, w: st.now, season: se, polar: ev.nordlicht });
+    sky.set({ sun: s, moon: m, phase: ph, w: st.now, season: se, polar: st.sanft ? 0 : ev.nordlicht });
     himmel.on.value = Math.max(0, U.uNight.value - 0.25) / 0.75 * (1 - st.now.gloom * 0.9);
-    himmel.place(t); himmel.meteors(ev.strom ? 1 + 5 * ev.strom.nah : 0.5); himmel.fire(ev.feuerwerk); orte.season(se);
+    himmel.place(t); himmel.meteors(st.sanft ? 0 : ev.strom ? 1 + 5 * ev.strom.nah : 0.5); himmel.fire(!st.sanft && ev.feuerwerk); orte.season(se);
     const w = (o, k) => ['winter', 'spring', 'summer', 'autumn'].reduce((c, n) => c.add(srgb(k === undefined ? o[n] : o[n][k]).multiplyScalar(se[n])), new THREE.Color(0, 0, 0));
     U.uGrassA.value.copy(w(GRASS, 0)); U.uGrassB.value.copy(w(GRASS, 1)); U.uMoss.value.copy(w(MOSS));
     U.uSnow.value = S(se.winter, 0.45, 1) * 0.9;
@@ -127,18 +130,19 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     let moved = 0;
     for (const n in to) { const d = to[n] - st.now[n]; st.now[n] += d * k; moved += Math.abs(d); }
     st.now.sig = moved > 0.004 ? Math.random() : 0;
-    U.uWind.value = st.now.wind * (reduced ? 0.4 : 1);
+    U.uWind.value = st.now.wind * (reduced || st.still ? 0.3 : 1);
     const snowy = st.season ? S(st.season.winter, 0.35, 0.7) : 0;
     fall.set(st.now.rain * (1 - snowy), Math.max(st.now.rain * snowy, 0));
     person.umbrella(st.now.rain > 0.12 && st.person === 'sit' ? 1 : 0, dt);
   }
 
-  let pose = POSES.sit, breathT = 0;
+  let feuerort = null, pose = POSES.sit, breathT = 0;
   function people(dt, time) {
     let target, mode = 'stand', place = CAMP.seat, ry = 0.9;
     if (st.person === 'move' && st.move) { target = movePose(st.move, st.moveT, st.half); place = CAMP.stage; ry = st.turn ?? 0.4; }
     else if (st.person === 'lean') { target = POSES.lean; mode = 'ground'; place = CAMP.lean; ry = 0.15; }
     else if (st.person === 'lie') { target = POSES.lie; mode = 'lie'; place = [CAMP.lean[0], 0.05, CAMP.lean[2] + 0.4]; ry = 1.9; }
+    else if (st.person === 'kopf') { target = blend(POSES.sit, { ...POSES.sit, nod: -10, look: -14 }, 0.5 + 0.5 * Math.sin(time * 0.17)); mode = 'sit'; place = [giant.crown.x + 0.5, giant.crown.y - 0.42 + U.uBreath.value * 0.25, giant.crown.z + 0.25]; ry = 0.35; }
     else { target = blend(POSES.sit, { ...POSES.sit, nod: -6, look: 22 }, 0.5 + 0.5 * Math.sin(time * 0.21)); mode = 'sit'; }
     if (st.lastPerson !== st.person) { pose = target; st.lastPerson = st.person; }
     pose = blend(pose, target, st.move && st.person === 'move' && movesFast(st.move) ? 1 : Math.min(1, dt * 9));
@@ -152,7 +156,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   const tw = { x: 0, y: 0, z: 0, next: 5 };
   function alive(dt) {
     tw.next -= dt;
-    if (tw.next <= 0) { const r = Math.random(); if (r < 0.62) { const k = Math.random() < 0.5 ? 'x' : 'y'; tw[k] = 1; if (Math.random() < 0.3) tw[k] = 1.7; } else tw.z = 1; tw.next = reduced ? 30 : 5 + Math.random() * 11; }
+    if (tw.next <= 0) { const r = Math.random(); if (r < 0.62) { const k = Math.random() < 0.5 ? 'x' : 'y'; tw[k] = 1; if (Math.random() < 0.3) tw[k] = 1.7; } else tw.z = 1; tw.next = reduced || st.still ? 30 : 5 + Math.random() * 11; }
     for (const k of ['x', 'y', 'z']) if (tw[k] > 0) tw[k] = Math.max(0, tw[k] - dt / (k === 'z' ? 2.6 : 0.62));
     const f = (v) => { const p = v % 1; return v > 0 ? Math.sin(p * Math.PI) * (0.75 + 0.25 * Math.sin(p * 18)) : 0; };
     U.uTwitch.value.set(f(tw.x) * 0.8, f(tw.y) * 0.8, tw.z > 0 ? Math.sin(tw.z * Math.PI) ** 2 * 0.75 : 0);
@@ -189,9 +193,12 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     U.uBreath.value += (st.breath - U.uBreath.value) * Math.min(1, dt * 7);
     st.flare *= Math.exp(-dt * 0.9);
     U.uFire.value = st.flare * 0.9 + (0.86 + 0.14 * Math.sin(time * 9.1) * Math.sin(time * 5.3)) * (st.person === 'lie' ? 0.45 : 1) * (1 - st.now.rain * 0.3);
+    const oben = st.person === 'kopf';      // Oben sind die Laternen das warme Licht, nicht das Lagerfeuer
+    if (oben !== st.oben) { st.oben = oben; feuerort ??= U.uFirePos.value.clone(); if (oben) U.uFirePos.value.set(-14.5, 5.6, 15.5); else U.uFirePos.value.copy(feuerort); }
+    if (oben) U.uFire.value *= 3.4;
     weather(dt); light();
     people(dt, time);
-    bundles.tick(dt); guests.tick(time); wisps.tick(dt);
+    bundles.tick(dt); guests.tick(time); wisps.tick(dt); laternen.tick(dt);
     cairn.tick(dt); stapel.tick(dt); flicken.tick(dt); orte.tick(time); himmel.tick(dt, st.sky ? 292 + st.sky.yaw : 292); alive(dt);
     if (U.uPetOn.value > 0) { let m = 0; for (const p of U.uPet.value) { p.w *= Math.exp(-dt / 5.5); m = Math.max(m, p.w); } if (m < 0.01) U.uPetOn.value = 0; }
     st.eye += (st.eyeTo - st.eye) * Math.min(1, dt * 5);
@@ -202,11 +209,11 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     // Kamera
     sheet += (sheetTo - sheet) * Math.min(1, dt * 4);
     goal();
-    if (first || reduced) { camP.copy(wantP); camT.copy(wantT); first = false; }
+    if (first || reduced || st.still) { camP.copy(wantP); camT.copy(wantT); first = false; }
     const k = 1 - Math.exp(-dt * 1.9);
     camP.lerp(wantP, k); camT.lerp(wantT, k);
     cam.position.copy(camP);
-    if (!reduced) { cam.position.x += Math.sin(time * 0.11) * 0.25; cam.position.y += Math.sin(time * 0.17) * 0.1; }
+    if (!reduced && !st.still) { cam.position.x += Math.sin(time * 0.11) * 0.25; cam.position.y += Math.sin(time * 0.17) * 0.1; }
     cam.lookAt(camT);
     if (st.sky) { // auf seinem Rücken liegen und sich umsehen
       const s = st.sky; s.yaw += (s.toYaw - s.yaw) * Math.min(1, dt * 6); s.pit += (s.toPit - s.pit) * Math.min(1, dt * 6);
@@ -231,6 +238,8 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     st, COATS, CAMP, VIEWS, ORTE, himmel, orte, decke, stapel, flicken, moments, guests, bundles, person,
     onFrame(fn) { calls.add(fn); return () => calls.delete(fn); },
     view(name) { if (st.view !== name) { st.view = name; st.drag.x = st.drag.y = 0; st.zoom = 1; } },
+    ruhe({ still, sanft }) { st.still = still; if (st.sanft !== sanft) { st.sanft = sanft; light(true); } },
+    laternen: { start: laternen.start, stop: laternen.stop, los: laternen.los, blink: laternen.blink, pick: (x, y) => laternen.pick(project, x, y) },
     sheet(v) { sheetTo = v; },                       // Anteil, den ein Blatt verdeckt
     drag(dx, dy) { st.drag.x = THREE.MathUtils.clamp(st.drag.x - dx / W * 1.6, -0.75, 0.75); st.drag.y = THREE.MathUtils.clamp(st.drag.y + dy / H * 0.7, -0.12, 0.42); },
     sky(on, az = 292, alt = 34) { sky.echt(on ? 1 : 0); if (!on) { st.sky = null; return; } const y = ((az - 292 + 540) % 360) - 180; st.sky = { yaw: y, pit: alt, toYaw: y, toPit: alt }; first = false; },

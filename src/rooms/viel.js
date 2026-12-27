@@ -14,12 +14,13 @@ export function viel(app) {
   let n = -1, off = null;
   const quit = () => { off?.(); off = null; world.breathe(null); };
   app.onLeave(() => { quit(); world.eye(0); app.dim(0); app.autoSound(); });
+  const ohneAtem = 'atmen' in app.mich.weg;
   const steps = [
     () => { big.textContent = 'Er ist da.'; sub.textContent = 'Du musst gerade nichts entscheiden. Drück beide Füße fest in den Boden.'; box.replaceChildren(); },
     () => {
       sub.textContent = 'Nur das Ausatmen ist wichtig. Lang, wie durch einen Strohhalm.'; box.replaceChildren();
       let t = 0, ph = '';
-      off = world.onFrame((dt) => { t += dt; const s = pace(PATTERNS.seufzer, t); if (s.phase !== ph) { ph = s.phase; big.textContent = { in: 'Ein', mehr: 'noch ein bisschen', out: 'Laaang aus' }[ph]; buzz(ph === 'out' ? [12, 60, 12, 60, 12, 60, 12] : 30); sound.pluck({ in: 2, mehr: 4, out: 0 }[ph], 0.25); } world.breathe(s.level); });
+      off = world.onFrame((dt) => { t += dt; const s = pace(app.mich.br.atem ? PATTERNS.lang : PATTERNS.seufzer, t); if (s.phase !== ph) { ph = s.phase; big.textContent = { in: 'Ein', mehr: 'noch ein bisschen', out: 'Laaang aus' }[ph]; buzz(ph === 'out' ? [12, 60, 12, 60, 12, 60, 12] : 30); sound.pluck({ in: 2, mehr: 4, out: 0 }[ph], 0.25); } world.breathe(s.level); });
     },
     ...SENSES.map((q) => () => {
       big.textContent = `${q.n} ${q.text}`; sub.textContent = q.tip; let left = q.n;
@@ -33,8 +34,9 @@ export function viel(app) {
       nextB.textContent = 'Ich bleibe noch kurz'; nextB.onclick = null;
     },
   ];
+  if (ohneAtem) steps.splice(1, 1);
   function step(i) { if (i === n) return; if (i >= steps.length) { i = 1; nextB.textContent = 'Weiter'; } quit(); n = i; steps[i](); }
-  function ende() { if (n < 1) { app.home(); return; } const s = ui.sheet('Du hast das geschafft.'); s.add(h('p', {}, 'Trink einen Schluck Wasser. Sonst muss heute nichts mehr sein.'), btn('Menschen erreichen', () => hilfe(app))); app.after(s, 'viel'); }
+  function ende() { if (n < 1) { app.home(); return; } const s = ui.sheet('Du hast das geschafft.'); s.add(h('p', {}, 'Trink einen Schluck Wasser. Sonst muss heute nichts mehr sein.'), h('div.reihe', {}, btn('Menschen erreichen', () => hilfe(app)), !store.locked && store.one('plan') ? btn('Mein Plan', () => app.go('plan')) : null)); app.after(s, 'viel'); }
   step(0);
 }
 
@@ -60,6 +62,7 @@ export function hilfe(app) {
   world.view('kopf');
   const s = ui.sheet('Menschen erreichen', { big: true });
   const z = store.one('zettel') || {};
+  if (!store.locked) s.add(h('div.reihe', {}, btn(store.one('plan') ? 'Mein Plan' : 'Einen Plan machen', () => app.go('plan'), 'haupt'), btn('Etwas zeigen statt sagen', () => app.go('zeigen'))));
   s.add(z.who ? h('p.zitat', {}, `Deine Leute: ${z.who}`) : null,
     h('ul.liste', {}, HELP.map((k) => h('li', {}, h('b', {}, k.name), h('div', {}, h('a.nummer', k.url ? { href: k.url, target: '_blank', rel: 'noopener' } : { href: `tel:${k.tel}` }, k.number)), h('p.leise', {}, k.when)))),
     h('p.leise.klein', {}, 'Nummern für Deutschland. Es muss nicht „schlimm genug“ sein, um anzurufen.'));

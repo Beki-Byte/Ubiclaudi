@@ -56,7 +56,7 @@ export function learned(uses, q) {
 }
 
 // Ein Vorschlag, nicht fünf.
-export function suggest({ x, y, uses = [], now = Date.now(), skip = [] }) {
+export function suggest({ x, y, uses = [], now = Date.now(), skip = [], gern = [] }) {
   const q = quadrant(x, y);
   const h = new Date(now).getHours();
   const late = h >= 22 || h < 5;
@@ -68,7 +68,7 @@ export function suggest({ x, y, uses = [], now = Date.now(), skip = [] }) {
     // Skala: eine Stufe besser (von 5) zählt voll. Fünf gedachte Beobachtungen Vorwissen.
     const own = k ? Math.max(-1, Math.min(1, k.mean)) * 0.5 + 0.5 : p;
     const n = k ? k.n : 0;
-    score[tool] = (own * n + p * 5) / (n + 5) - (recent.includes(tool) ? 0.3 : 0);
+    score[tool] = (own * n + p * 5) / (n + 5) - (recent.includes(tool) ? 0.3 : 0) + (gern.includes(tool) ? 0.14 : 0);
   }
   if (late) { score.schlafen = q[1] === 'm' ? 0.95 : 0.6; delete score.arbeiten; delete score.raus; score.bewegen -= 0.35; }
   for (const s of skip) delete score[s];

@@ -70,7 +70,7 @@ export function anleitungBild(a, W = 1080) {
   const lauf = (malt) => {
     let y = P;
     const text = (t, font, farbe, x, w, lh) => { for (const z of zeilen(t, font, w)) { if (malt) { g.font = font; g.fillStyle = farbe; g.fillText(z, x, y + lh * 0.76); } y += lh; } };
-    text(a.titel, `76px ${T}`, '#f7ead2', P, W - P * 2, 84); y += 34;
+    text(a.titel, `76px ${T}`, '#f7ead2', P, W - P * 2, 84); y += 34; if (a.dabei) { text(a.dabei, `400 33px ${L}`, '#f7ead2', P, W - P * 2, 45); y += 26; }
     for (const k of a.karten) { const y0 = y; if (malt) malen(g, k.id, P, y, 138); text(k.name + (k.mal ? ' (manchmal)' : ''), `40px ${T}`, '#eab155', P + 168, W - P * 2 - 168, 50); text(k.text, `400 33px ${L}`, '#f7ead2', P + 168, W - P * 2 - 168, 45); y = Math.max(y, y0 + 138) + 34; }
     const teil = (kopf, li) => { y += 16; text(kopf, `44px ${T}`, '#a9bd87', P, W - P * 2, 58); for (const t of li) { if (malt && li.length > 1) { g.fillStyle = '#a9bd87'; g.beginPath(); g.arc(P + 10, y + 23, 6, 0, 7); g.fill(); } text(t, `400 33px ${L}`, '#f7ead2', P + (li.length > 1 ? 34 : 0), W - P * 2 - 34, 45); } y += 18; };
     if (a.hilft.length) teil('Das hilft mir', a.hilft); if (a.zeichen) teil('Daran merkst du, dass es zu viel wird', [a.zeichen]); if (a.nicht) teil('Das hilft mir nicht', [a.nicht]);

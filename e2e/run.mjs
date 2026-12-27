@@ -20,7 +20,7 @@ async function open(name, opts) {
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|swiftshader|Automatic fallback|ERR_FILE_NOT_FOUND|manifest/i.test(m.text())) problems.push(`${name}: ${m.text().slice(0, 300)}`); });
   p.on('console', (m) => /Context (Lost|Restored)/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
   p.on('pageerror', (e) => problems.push(`${name}: ${e.stack.slice(0, 400)}`));
-  await p.goto(url);
+  await p.goto(opts.seite || url);
   await p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden'));
   // Im Test rechnet die Grafik auf dem Prozessor: Bilder bei Bedarf statt am laufenden Band
   p.shot = async (n) => { await p.waitForTimeout(450); await p.evaluate(() => { for (let i = 0; i < 7; i++) __app.world.renderOnce?.(0.6); }); const png = await p.screenshot({ path: `${out}/${name}-${n}.png`, timeout: 90000 }); if (png.length < 60000 && !/still/.test(n)) problems.push(`${name}/${n}: Bild wirkt leer`); await p.check(n); };
@@ -214,6 +214,34 @@ const flows = {
     await p.reload(); await p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden')); await p.home(); assert.equal(await p.evaluate(() => __app.world.flicken.ids.length), 5);
     await p.evaluate(() => { for (const x of ['mood']) __app.store.all(x); __app.go('ich'); }); await p.waitForTimeout(2500); await p.locator('.blatt').evaluate((e) => { e.style.visibility = 'hidden'; }); await p.shot('143-zelt');
   },
+  async mich() {
+    const p = await open('mich', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'], seite: url.replace('dist/index', 'dist/artifact/index') });
+    await onboard(p); await seed(p); const runter = (y) => p.locator('.inhalt').evaluate((e, y) => { e.scrollTop = y; }, y), br = () => p.evaluate(() => __app.mich.br);
+    await p.evaluate(() => { __app.setPref('heft', 1); for (const w of __app.store.all('worry')) __app.store.remove(w.id); __app.store.add('sleep', { bed: '22:00', wake: '07:00', feel: 3 }); __app.store.add('dream', { n: 1 }); __app.home(); }); await p.tap('Einrichten');
+    await p.getByText('16.793 amtliche').waitFor(); await p.shot('170-suche'); await p.getByLabel('Diagnose suchen').fill('kopfweh'); await p.getByRole('button', { name: /^Migräne/ }).first().waitFor(); await p.shot('171-treffer'); await p.getByRole('button', { name: /^Migräne/ }).first().click();
+    await p.getByLabel('Diagnose suchen').fill('J45.0'); await p.getByRole('button', { name: /J45.0/ }).first().click(); await p.getByLabel('Diagnose suchen').fill('Bänderzerrung links hinten'); await p.getByRole('button', { name: /Genau so eintragen/ }).click();
+    await p.getByRole('radiogroup', { name: /Migräne/ }).getByRole('radio', { name: 'vermute ich' }).click(); await runter(9999); await p.shot('172-liste');
+    assert.deepEqual(await p.evaluate(() => __app.store.one('mich').d.map((x) => [x.c || '', x.v])), [['', 'mal'], ['J45.0', 'ja'], ['', 'ja']]);
+    await p.tap('Aus einem Text heraussuchen'); await p.getByLabel('Text mit Diagnosen').fill('Es besteht F42 und ein Verdacht auf Zöliakie. Kein Diabetes.'); await p.tap('Heraussuchen'); await p.getByText('Weggelassen').waitFor(); await p.shot('173-text'); await p.getByRole('button', { name: /Zöliakie/ }).click(); await p.tap('Übernehmen');
+    assert.equal(await p.evaluate(() => __app.store.one('mich').d.length), 4); await p.tap('Weiter'); await p.tap('Zu viele Reize'); await p.tap('Musik und Klänge'); await p.tap('Fragen zum Essen'); await p.shot('174-fragen'); await p.tap('Einrichten'); await p.waitForTimeout(400); await p.shot('175-fertig'); await runter(700); await p.shot('176-fertig'); await runter(9999); await p.shot('177-fertig');
+    let b1 = await br(); assert.ok(b1.dunkel && b1.atem && b1.essen); await p.getByRole('switch', { name: /Weniger hell/ }).click(); b1 = await br(); assert.ok(!b1.dunkel);
+    await p.getByText('Das ginge auch noch').click(); await p.getByRole('switch', { name: /Größere Schrift/ }).click(); assert.ok(await p.evaluate(() => document.documentElement.classList.contains('gross'))); await p.shot('178-gross'); await p.getByRole('switch', { name: /Größere Schrift/ }).click();
+    await runter(0); await p.getByRole('button', { name: /^Migräne/ }).click(); await p.shot('179-karte'); await p.tap('Als Karte zum Hinhalten'); await p.waitForTimeout(300); await p.shot('180-still'); await p.tap('Umdrehen'); await p.tap('Fertig'); await p.shot('181-karten'); await p.getByLabel('Eigene Karte').fill('Bitte schreib mir das auf.'); await p.tap('Karte machen'); await p.getByRole('heading', { name: 'Deine eigenen' }).waitFor(); await p.getByLabel('Schließen').click(); await p.home();
+    await p.shot('182-start'); await p.evaluate(() => __app.go('mich')); await p.tap('Welche passt wirklich?'); await p.getByRole('radio', { name: 'stimmt', exact: true }).first().click(); await p.shot('183-vergleich'); await p.tap('Zettel für den Termin'); await p.getByText('Für meinen Termin').waitFor(); await p.shot('184-zettel'); await p.getByLabel('Schließen').click(); await p.getByLabel('Schließen').click();
+    await p.tap('Noch mehr'); await p.shot('185-alles'); await p.evaluate(() => __app.go('lager')); assert.equal(await p.getByText('Gegessen').count(), 0); await p.evaluate(() => __app.go('ich')); await p.shot('186-heft'); await p.evaluate(() => __app.go('atmen')); assert.equal(await p.getByText('Kästchen').count(), 0);
+    await p.evaluate(() => __app.go('plan')); await p.shot('187-plan'); await p.getByLabel('Daran merke ich, dass es kippt').fill('Ich werde still.'); await p.getByLabel('Diesen Menschen sage ich, was los ist').fill('Oma, 0123 456789'); await p.tap('Plan merken'); await p.shot('188-plan'); assert.equal(await p.locator('.plan a').getAttribute('href'), 'tel:0123456789');
+    await p.reload(); await p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden')); await p.home(); assert.ok((await br()).atem);
+    // zusperren nimmt alles wieder weg, vergessen auch
+    await p.evaluate(async () => { await __app.store.enableLock('sechs6'); __app.store.relock(); }); await p.getByText('Er passt auf.').waitFor(); assert.deepEqual(await br(), {}); await p.getByLabel('Schlosswort').fill('sechs6'); await p.tap('Aufschließen'); await p.home(); assert.ok((await br()).atem);
+    await p.evaluate(() => __app.go('mich')); await p.tap('Alles hier vergessen'); await p.tap('Wirklich vergessen'); await p.home(); assert.deepEqual(await br(), {});
+  },
+  async laternen() {
+    const p = await open('laternen', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await onboard(p); await seed(p);
+    await p.evaluate(() => { for (const w of __app.store.all('worry')) __app.store.remove(w.id); __app.store.setOne('mich', { t: 1, nervt: ['schlaf'] }); __app.home(); }); await p.getByText('Er hat sich bewegt.').waitFor(); await p.shot('190-hinweis'); await p.tap('Nachsehen'); await p.waitForTimeout(6000); await p.shot('191-oben');
+    await p.tap('Eine Laterne nehmen'); await p.shot('192-satz'); await p.tap('Eigene Laterne'); await p.getByLabel('Satz für die Laterne').fill('Der Schnee heute.'); await p.shot('193-eigene'); await p.tap('Soll wiederkommen'); await p.getByText('Sie kommt wieder.').waitFor(); await p.waitForTimeout(1200); await p.shot('194-fliegt'); assert.equal(await p.evaluate(() => __app.store.all('laterne').length), 1);
+    await p.tap('Eigene Laterne'); await p.getByLabel('Satz für die Laterne').fill('Ich will sterben'); await p.tap('Soll weg'); await p.tap('Menschen erreichen'); await p.getByText('116 111').waitFor(); await p.getByLabel('Schließen').click(); await p.home(); await p.waitForTimeout(800); await p.shot('195-zurueck'); await p.tap('Noch mehr'); await p.getByRole('button', { name: /^Laternen/ }).click(); await p.getByText('Da oben ist noch dein Platz.').waitFor(); await p.tap('Runterklettern'); await p.home();
+    await p.setViewportSize({ width: 1194, height: 834 }); await p.evaluate(() => __app.go('laternen')); await p.waitForTimeout(7000); await p.shot('196-quer');
+  },
   async haende() {
     const p = await open('haende', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await onboard(p); await seed(p); await p.evaluate(() => __app.go('stapeln')); await p.waitForTimeout(4000); await p.shot('110-stapeln');
@@ -242,7 +270,7 @@ const flows = {
   async klein() {
     const p = await open('klein', { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await onboard(p); await seed(p); await p.shot('60-start');
-    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten', 'orte', 'sterne', 'decke', 'zupfen', 'stapeln', 'kleiner', 'tee', 'warum', 'alles', 'ich']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
+    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten', 'orte', 'sterne', 'decke', 'zupfen', 'stapeln', 'kleiner', 'tee', 'warum', 'alles', 'ich', 'mich', 'zeigen', 'plan', 'laternen']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
     await p.setViewportSize({ width: 740, height: 360 }); await p.evaluate(() => __app.home()); await p.shot('61-quer'); await p.evaluate(() => __app.go('viel')); await p.shot('62-quer-viel'); await p.evaluate(() => __app.go('zupfen')); await p.shot('63-quer-zupfen'); await p.evaluate(() => __app.go('sterne')); await p.shot('64-quer-sterne');
   },
   // Klang: jede Schicht hörbar, nichts übersteuert

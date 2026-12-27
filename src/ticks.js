@@ -165,7 +165,7 @@ export function anleitung(d, me = {}) {
   };
 }
 export function alsText(a) {
-  return [a.titel, '', ...a.karten.flatMap((k) => [`${k.name}${k.mal ? ' (manchmal)' : ''}`, k.text, '']), ...(a.hilft.length ? ['Das hilft mir', ...a.hilft.map((x) => `- ${x}`), ''] : []), ...(a.zeichen ? ['Daran merkst du, dass es zu viel wird', a.zeichen, ''] : []), ...(a.nicht ? ['Das hilft mir nicht', a.nicht, ''] : [])].join('\n').trim();
+  return [a.titel, '', ...(a.dabei ? [a.dabei, ''] : []), ...a.karten.flatMap((k) => [`${k.name}${k.mal ? ' (manchmal)' : ''}`, k.text, '']), ...(a.hilft.length ? ['Das hilft mir', ...a.hilft.map((x) => `- ${x}`), ''] : []), ...(a.zeichen ? ['Daran merkst du, dass es zu viel wird', a.zeichen, ''] : []), ...(a.nicht ? ['Das hilft mir nicht', a.nicht, ''] : [])].join('\n').trim();
 }
 
 // Seine eigene. Er hat sie im Schlaf diktiert.
