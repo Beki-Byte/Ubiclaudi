@@ -9,14 +9,15 @@ export const TOOLS = {
   atmen: 'Anlehnen', abgeben: 'Etwas abgeben', bewegen: 'Bewegen', licht: 'Lichtblick sammeln',
   schlafen: 'Schlafen', arbeiten: 'In Ruhe arbeiten', lager: 'Ins Lager schauen',
   kraulen: 'Kraulen', raus: 'Kurz raus', sortieren: 'Gedanken sortieren',
+  kleiner: 'Kleiner machen', stapeln: 'Steine stapeln', zupfen: 'Saiten zupfen', tee: 'Tee',
 };
 
 // Startwissen, bis eigene Erfahrung da ist (0..1)
 const PRIOR = {
-  mp: { atmen: 0.8, bewegen: 0.75, abgeben: 0.65, kraulen: 0.62, sortieren: 0.55, raus: 0.5, lager: 0.35, licht: 0.2 },
-  mm: { lager: 0.75, bewegen: 0.6, licht: 0.6, abgeben: 0.5, kraulen: 0.62, raus: 0.58, sortieren: 0.42, atmen: 0.45 },
-  pp: { arbeiten: 0.65, licht: 0.7, bewegen: 0.55, raus: 0.6, kraulen: 0.3, atmen: 0.2, lager: 0.2 },
-  pm: { licht: 0.75, atmen: 0.4, arbeiten: 0.45, kraulen: 0.5, raus: 0.4, lager: 0.35, bewegen: 0.3 },
+  mp: { atmen: 0.8, bewegen: 0.75, abgeben: 0.65, kraulen: 0.62, sortieren: 0.55, raus: 0.5, stapeln: 0.52, kleiner: 0.45, lager: 0.35, licht: 0.2 },
+  mm: { lager: 0.75, bewegen: 0.6, licht: 0.6, abgeben: 0.5, kraulen: 0.62, raus: 0.58, sortieren: 0.42, atmen: 0.45, tee: 0.56, kleiner: 0.46, zupfen: 0.4 },
+  pp: { arbeiten: 0.65, licht: 0.7, bewegen: 0.55, raus: 0.6, kraulen: 0.3, atmen: 0.2, lager: 0.2, zupfen: 0.5, kleiner: 0.52 },
+  pm: { licht: 0.75, atmen: 0.4, arbeiten: 0.45, kraulen: 0.5, raus: 0.4, lager: 0.35, bewegen: 0.3, zupfen: 0.52, tee: 0.48, stapeln: 0.42 },
 };
 const WHY = {
   mp: {
@@ -25,7 +26,7 @@ const WHY = {
     abgeben: 'Wenn es ein bestimmter Gedanke ist, leg ihn ab, bis du Zeit für ihn hast.',
     lager: 'Manchmal ist es Durst, Hunger oder zu wenig Pause.',
     licht: 'Einmal kurz woanders hinschauen.',
-    kraulen: 'Gib den Händen etwas Langsames.', sortieren: 'Vier Fragen, damit der Gedanke nicht alles behauptet.', raus: 'Ein paar Schritte nehmen dem Körper den Druck.',
+    kraulen: 'Gib den Händen etwas Langsames.', sortieren: 'Vier Fragen, damit der Gedanke nicht alles behauptet.', raus: 'Ein paar Schritte nehmen dem Körper den Druck.', stapeln: 'Für Steine braucht man genau so viel Ruhe, dass sie sich auf dich überträgt.', kleiner: 'Vielleicht ist es ein Brocken. Brocken kann man zerlegen.',
   },
   mm: {
     lager: 'Bei Nebel zuerst das Einfache: trinken, essen, Licht.',
@@ -33,10 +34,10 @@ const WHY = {
     licht: 'Etwas Kleines, das trotzdem gut war.',
     abgeben: 'Du musst das nicht den ganzen Tag tragen.',
     atmen: 'Nichts leisten, nur anlehnen.',
-    kraulen: 'Weiches Fell, sonst nichts.', raus: 'Tageslicht und ein kleiner Grund, vor die Tür zu gehen.', sortieren: 'Vielleicht stimmt noch ein zweiter Satz.',
+    kraulen: 'Weiches Fell, sonst nichts.', raus: 'Tageslicht und ein kleiner Grund, vor die Tür zu gehen.', sortieren: 'Vielleicht stimmt noch ein zweiter Satz.', tee: 'Etwas Warmes in die Hände. Mehr nicht.', kleiner: 'Ein Schritt, der so klein ist, dass er fast nicht zählt. Er zählt.', zupfen: 'Ein paar Töne, ohne dass jemand etwas erwartet.',
   },
-  pp: { licht: 'Halt das fest, solange es warm ist.', arbeiten: 'Guter Wind für etwas, das du vorhast.', bewegen: 'Die Energie will irgendwohin.', raus: 'Nimm die gute Laune mit vor die Tür.', kraulen: 'Teil es mit ihm.', atmen: 'Falls es zu viel des Guten wird.', lager: 'Bei gutem Wind vergisst man das Trinken.' },
-  pm: { licht: 'So ein Moment lohnt sich aufzuheben.', arbeiten: 'Ruhig genug für eine Sache am Stück.', atmen: 'Einfach noch ein bisschen bleiben.', lager: 'Kurz schauen, ob alles da ist.', bewegen: 'Sanft, damit es so bleibt.', kraulen: 'Passt genau hierher.', raus: 'Eine kleine Runde, ganz ohne Ziel.' },
+  pp: { licht: 'Halt das fest, solange es warm ist.', arbeiten: 'Guter Wind für etwas, das du vorhast.', bewegen: 'Die Energie will irgendwohin.', raus: 'Nimm die gute Laune mit vor die Tür.', kraulen: 'Teil es mit ihm.', atmen: 'Falls es zu viel des Guten wird.', lager: 'Bei gutem Wind vergisst man das Trinken.', zupfen: 'Klingt heute bestimmt gut.', kleiner: 'Guter Moment, um etwas Großes anzuschneiden.' },
+  pm: { licht: 'So ein Moment lohnt sich aufzuheben.', arbeiten: 'Ruhig genug für eine Sache am Stück.', atmen: 'Einfach noch ein bisschen bleiben.', lager: 'Kurz schauen, ob alles da ist.', bewegen: 'Sanft, damit es so bleibt.', kraulen: 'Passt genau hierher.', raus: 'Eine kleine Runde, ganz ohne Ziel.', zupfen: 'Leise Töne zu leisem Wetter.', tee: 'Damit es noch ein bisschen so bleibt.', stapeln: 'Du hast gerade ruhige Hände.' },
 };
 
 export function learned(uses, q) {

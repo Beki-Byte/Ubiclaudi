@@ -44,6 +44,10 @@ const QUELLEN = [
   ['Langsames Atmen erhöht im Schnitt die Herzratenvariabilität, ein Zeichen für Erholung.', 'Laborde u. a. 2022, Übersicht über 223 Studien', 'https://fis.dshs-koeln.de/de/publications/effects-of-voluntary-slow-breathing-on-heart-rate-and-heart-rate-/'],
   ['Fünf Minuten am Tag mit langem Ausatmen hoben in einer Studie die Stimmung. Eine kleinere Untersuchung fand den Effekt auf die Stimmung nicht wieder.', 'Balban u. a. 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947'],
   ['Wer abends aufschrieb, was ansteht, schlief in einer kleinen Laborstudie schneller ein.', 'Scullin u. a. 2018', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5758411'],
+  ['Gefühle zu benennen, macht sie im Schnitt etwas leiser.', 'Torre und Lieberman 2018', 'https://journals.sagepub.com/doi/10.1177/1754073917742706'],
+  ['Aufschieben ist oft ein Umgang mit Gefühlen, nicht mit Zeit.', 'Sirois und Pychyl 2013', 'https://doi.org/10.1111/spc3.12011'],
+  ['Wer etwa zwei Stunden pro Woche im Grünen ist, berichtet öfter von Wohlbefinden. Das ist ein Zusammenhang, kein Beweis.', 'White u. a. 2019', 'https://doi.org/10.1038/s41598-019-44097-3'],
+  ['Nachts aufstehen, wenn man sich im Bett ärgert, und erst müde zurückgehen.', 'Ratgeber der DGSM', 'https://www.dgsm.de/fileadmin/dgsm/Patientenratgeber/03_DGSM-Ein-und-Durchschlafstoerungen_barrierefrei.pdf'],
 ];
 export function maentel(app) {
   const me = app.store.one('ich') || {}, cur = me.mantel || 'rost', de = { rost: 'rostrot', senf: 'senfgelb', moos: 'moosgrün', tinte: 'tintenblau', beere: 'beere' };

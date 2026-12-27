@@ -22,12 +22,13 @@ export function buildLand({ blades = 52000, clear = [] } = {}) {
   g.computeVertexNormals();
   const ground = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: uniforms(),
-    vertexShader: 'varying vec3 vP, vN; void main(){ vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    vertexShader: `${LIGHT} varying vec3 vP, vN; void main(){ vP = position; float u = ufer(vP.xz); vP.y = mix(vP.y, -4.5, u); vN = normalize(mix(normal, vec3(0., 1., 0.), u)); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
     fragmentShader: `${LIGHT} uniform vec3 uGrassA, uGrassB; varying vec3 vP, vN;
       void main(){ float n = noise(vP.xz * .16) * .6 + noise(vP.xz * .9) * .4;
         vec3 a = mix(uGrassA, uGrassB, n) * (.62 + .3 * noise(vP.xz * vec2(1.4, 3.8)));
         float d = distance(vP, cameraPosition); a = mix(a, mix(uGrassA, uGrassB, .5 + .4 * (noise(vP.xz * .05) - .5)) * .92, smoothstep(30., 90., d));
-        a = mix(a, vec3(.9, .93, .98), uSnow * smoothstep(.28, .6, noise(vP.xz * .22) * .55 + noise(vP.xz * 1.1) * .25 + .22));
+        float sand = smoothstep(.02, .2, ufer(vP.xz)) * step(vP.z, 0.); a = mix(a, vec3(.82, .72, .54) * (.9 + .16 * noise(vP.xz * 2.4)) * mix(1., .72, smoothstep(-.7, -1.2, vP.y)), sand);
+        a = mix(a, vec3(.9, .93, .98), uSnow * (1. - sand * .8) * smoothstep(.28, .6, noise(vP.xz * .22) * .55 + noise(vP.xz * 1.1) * .25 + .22));
         gl_FragColor = vec4(fogged(lit(a, normalize(vN), vP, contact(vP), shadow(vP)), vP), 1.); }`,
   }));
   group.add(ground);
@@ -57,7 +58,7 @@ export function buildLand({ blades = 52000, clear = [] } = {}) {
     uniforms: uniforms(), side: THREE.DoubleSide,
     vertexShader: `${LIGHT} uniform vec3 uGrassA, uGrassB; attribute vec3 iPos; attribute vec4 iPar; varying vec3 vCol;
       void main(){
-        float t = position.y, L = iPar.x * mix(1., .72, uSnow);
+        float t = position.y, L = iPar.x * mix(1., .72, uSnow) * (1. - step(.06, ufer(iPos.xz)));
         float g = gust(iPos.xz) * uWind;
         vec2 lean = vec2(cos(iPar.z), sin(iPar.z)) * .28 + vec2(.95, .2) * g * 1.15;
         vec3 view = normalize(cameraPosition - iPos);

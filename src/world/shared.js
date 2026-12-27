@@ -4,6 +4,7 @@ import * as THREE from 'three';
 export const PET = 10;
 export const U = {
   uPetOn: { value: 0 }, uPet: { value: Array.from({ length: PET }, () => new THREE.Vector4(0, -99, 0, 0)) }, uPetDir: { value: Array.from({ length: PET }, () => new THREE.Vector3(1, 0, 0)) },
+  uMeer: { value: 0 }, uTwitch: { value: new THREE.Vector3() },
   uTime: { value: 0 }, uWind: { value: 0.3 }, uBreath: { value: 0 },
   uKey: { value: new THREE.Vector3(0.3, 0.8, 0.4) }, uKeyCol: { value: new THREE.Color(1, 0.95, 0.85) },
   uSky: { value: new THREE.Color(0.6, 0.7, 0.8) }, uGnd: { value: new THREE.Color(0.4, 0.35, 0.25) },
@@ -18,7 +19,7 @@ export const BLOBS = [
 ];
 
 export const LIGHT = /* glsl */ `
-  uniform float uTime, uWind, uBreath, uFog, uNight, uSnow, uFire;
+  uniform float uTime, uWind, uBreath, uFog, uNight, uSnow, uFire, uMeer;
   uniform vec3 uKey, uKeyCol, uSky, uGnd, uFogCol, uFirePos;
   float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -54,6 +55,9 @@ export const LIGHT = /* glsl */ `
     f *= mix(1.25, .75, clamp(p.y / 14., 0., 1.));
     return mix(c, uFogCol, clamp(f, 0., 1.));
   }
+  // Am Meer fällt der Boden hinter ihm zum Wasser ab (bis auf eine kleine Insel)
+  float ufern(float x){ return -20.5 + sin(x * .07) * 1.8 + sin(x * .19 + 2.) * .7 + smoothstep(24., 46., abs(x)) * 15.; }
+  float ufer(vec2 p){ float s = ufern(p.x); return smoothstep(6., -9., p.y - s) * (1. - smoothstep(9., 4.5, distance(p, vec2(31., -38.)))) * uMeer; }
   float gust(vec2 p){ return (sin(p.x * .22 + uTime * 1.3 + sin(p.y * .17 + uTime * .5) * 1.4) * .5 + .5) * (.35 + noise(p * .07 - uTime * .22)) ; }
 `;
 

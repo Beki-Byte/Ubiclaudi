@@ -113,7 +113,7 @@ const flows = {
     await p.getByRole('button', { name: /Nur sein Atem/ }).click(); await p.shot('30-klang'); await p.tap('Aufhören');
     await p.getByRole('button', { name: /Morgen auf Papier/ }).click(); await p.getByRole('textbox').fill('Tasche packen\nFlasche füllen'); await p.tap('Er passt darauf auf');
     await p.getByRole('button', { name: 'Letzte Nacht eintragen' }).click(); await p.getByRole('radio', { name: 'müde' }).click(); await p.shot('31-nacht'); await p.tap('Eintragen'); await p.home();
-    await p.tap('In Ruhe arbeiten'); await p.shot('32-arbeiten'); await p.tap('Anfangen'); await p.waitForTimeout(1200); await p.shot('33-lauf'); await p.tap('Beenden'); await p.getByLabel('Schließen').click(); await p.home();
+    await p.tap('Noch mehr'); await p.getByRole('button', { name: /In Ruhe arbeiten/ }).click(); await p.shot('32-arbeiten'); await p.tap('Anfangen'); await p.waitForTimeout(1200); await p.shot('33-lauf'); await p.tap('Beenden'); await p.getByLabel('Schließen').click(); await p.home();
   },
   async raeume3() {
     const p = await open('raum', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -158,18 +158,58 @@ const flows = {
     await p.evaluate(() => { for (let i = 0; i < 26; i++) __app.store.add('stein', { text: '', k: 'x' }); __app.applyStones(); }); await p.waitForTimeout(3000); await p.shot('82-steine'); await p.tap('gleich'); await p.home();
     await p.evaluate(() => __app.go('augen')); await p.waitForTimeout(1500); await p.shot('83-augen'); await p.keyboard.press('Escape');
   },
+  async orte() {
+    const p = await open('orte', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await onboard(p); await seed(p);
+    await p.tap('Noch mehr'); await p.shot('90-alles'); await p.locator('.inhalt').evaluate((e) => { e.scrollTop = 700; }); await p.shot('91-alles'); await p.getByRole('button', { name: /Umziehen/ }).click();
+    for (const [n, k] of [['Der Birkenwald', 'wald'], ['In den Bergen', 'berge'], ['Am Meer', 'meer']]) { await p.getByRole('radio', { name: new RegExp(n) }).click(); await p.waitForTimeout(1500); await p.shot(`92-${k}`); }
+    await p.tap('Hier bleiben wir'); await p.home(); await p.shot('93-meer-start'); await p.reload(); await p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden')); await p.home(); assert.equal(await p.evaluate(() => __app.world.st.ort), 'meer');
+    await p.evaluate(() => __app.go('decke')); await p.waitForTimeout(1500); await p.shot('94-decke'); await p.locator('canvas.stoff').click({ position: { x: 100, y: 60 } }); await p.getByText(/^\d+\. .+ \d{4}: /).waitFor();
+    const dl = p.waitForEvent('download'); await p.tap('Als Bild speichern'); assert.equal((await dl).suggestedFilename(), 'decke.png'); await p.getByLabel('Schließen').click(); await p.home();
+    // Runde
+    await p.evaluate(() => { for (const w of __app.store.all('worry')) __app.store.patch(w.id, { state: 'fertig' }); });
+    await p.tap('Noch mehr'); await p.getByRole('button', { name: /Zehn Minuten weg/ }).click(); await p.tap('Ist aufgegossen'); await p.waitForTimeout(900); await p.shot('95-tee'); await p.tap('Schon fertig'); await p.tap('leichter'); await p.home(); await p.getByText('Als Nächstes: Fell').waitFor(); await p.shot('96-runde'); await p.tap('Reicht'); await p.home(); assert.equal(await p.getByText('Als Nächstes').count(), 0);
+  },
+  async himmel() {
+    const p = await open('himmel', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await onboard(p); await seed(p); await p.evaluate(() => __app.go('sterne')); await p.waitForTimeout(3500); await p.shot('100-sterne');
+    await p.tap('Nächstes'); await p.waitForTimeout(3500); await p.shot('101-bild'); await p.tap('Nächstes'); await p.waitForTimeout(3000); await p.shot('102-bild');
+    await p.tap('Eigenes malen');
+    const punkte = await p.evaluate(() => { const w = __app.world, l = w.himmel.dirs.map((d, i) => [w.himmel.names[i], w.starAt(d)]).filter(([n, q]) => q && !/^[A-Z]/.test(n) && q.x > 30 && q.x < 360 && q.y > 90 && q.y < 520).map(([n, q]) => [n, q.x, q.y]); const o = []; for (const a of l) if (o.every((b) => Math.hypot(a[1] - b[1], a[2] - b[2]) > 60)) o.push(a); return o.slice(0, 4); });
+    assert.ok(punkte.length >= 2, `Sterne sichtbar: ${punkte.length}`); for (const [, x, y] of punkte) { await p.mouse.click(x, y); await p.waitForTimeout(200); }
+    await p.shot('103-malen'); await p.tap('Fertig'); await p.getByLabel('Name des Sternbilds').fill('Der Löffel'); await p.shot('104-taufe'); await p.tap('So heißt es'); await p.getByText('Dein eigenes Sternbild').waitFor(); await p.waitForTimeout(2500); await p.shot('105-eigenes');
+    assert.equal(await p.evaluate(() => __app.store.all('bild')[0].d.l.length), punkte.length - 1); await p.tap('Genug'); await p.home(); assert.equal(await p.evaluate(() => __app.world.st.sky), null);
+  },
+  async haende() {
+    const p = await open('haende', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await onboard(p); await seed(p); await p.evaluate(() => __app.go('stapeln')); await p.waitForTimeout(4000); await p.shot('110-stapeln');
+    // sechs Steine genau übereinander, dann einer daneben
+    for (let k = 0; k < 7; k++) {
+      await p.waitForFunction(() => { const g = __app.world.stapel; return g.halt?.(); });
+      const [a, z] = await p.evaluate((k) => { const w = __app.world, s = w.stapel.halt(), y = 420, f = (x) => { let lo = 0, hi = innerWidth; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (w.planeX(m, y) < x) lo = m; else hi = m; } return lo; }; return [f(s.x), f(k < 6 ? 0 : 1.5)]; }, k);
+      await p.mouse.move(a, 420); await p.mouse.down(); await p.mouse.move((a + z) / 2, 420); await p.mouse.move(z, 420); await p.mouse.up(); await p.waitForTimeout(1700);
+      if (k === 5) { await p.shot('111-turm'); assert.equal(await p.evaluate(() => __app.pref('turm').length), 6); }
+    }
+    await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => __app.pref('turm').length), 6); await p.waitForTimeout(8000); await p.tap('Genug'); await p.getByText('Er steht noch.').waitFor(); await p.tap('leichter'); await p.home(); await p.waitForTimeout(2000); await p.shot('112-start-turm');
+    await p.evaluate(() => __app.go('zupfen')); await p.waitForTimeout(1500); await p.tap('Aufnehmen'); const q = await p.locator('canvas.harfe').boundingBox();
+    for (const i of [2, 4, 5, 7]) { await p.mouse.click(q.x + q.width * (i + 0.5) / 9, q.y + q.height / 2); await p.waitForTimeout(260); } await p.mouse.move(q.x + 8, q.y + 80); await p.mouse.down(); await p.mouse.move(q.x + q.width - 8, q.y + 90, { steps: 12 }); await p.mouse.up();
+    await p.tap('Fertig'); await p.waitForTimeout(1200); await p.shot('113-zupfen'); assert.ok(await p.evaluate(() => __app.store.all('lied')[0].d.n.length) > 9); await p.tap('Stopp'); await p.tap('Deine Lieder'); await p.shot('114-lieder'); await p.tap('Anhören'); await p.getByRole('button', { name: 'Stopp' }).waitFor(); await p.tap('Genug');
+    await p.evaluate(() => __app.go('kleiner')); await p.getByLabel('Was ist gerade zu groß?').fill('Zimmer aufräumen'); await p.shot('115-kleiner'); await p.tap('Selbst zerlegen'); await p.getByLabel('Schritt 1').fill('Aufstehen'); await p.getByLabel('Schritt 2').fill('Eine Tasse in die Küche'); await p.shot('116-schritte'); await p.tap('So machen wir es'); await p.shot('117-nur'); await p.tap('Erledigt'); await p.tap('Reicht für heute'); await p.home();
+    await p.tap('Noch mehr'); await p.getByRole('button', { name: /Kleiner machen/ }).click(); await p.getByRole('button', { name: /Zimmer aufräumen/ }).click(); await p.tap('Erledigt'); await p.getByText('Das war alles.').waitFor(); await p.shot('118-fertig'); await p.tap('gleich'); await p.home();
+    await p.evaluate(() => __app.go('warum')); await p.shot('119-warum'); await p.getByRole('button', { name: /Warum klopft/ }).click(); await p.shot('120-karte'); await p.getByLabel('Schließen').click(); await p.getByRole('button', { name: /Warum fange ich/ }).click(); await p.tap('Kleiner machen'); await p.getByLabel('Was ist gerade zu groß?').waitFor();
+  },
   async tablet() {
     const p = await open('tablet', { viewport: { width: 1194, height: 834 }, hasTouch: true });
     await onboard(p); await seed(p); await p.shot('50-start'); await p.tap('Lichtblick'); await p.shot('51-licht'); await p.keyboard.press('Escape'); await p.home();
     await p.tap('Anlehnen'); await p.getByRole('radio', { name: 'Takt vorgeben' }).click(); await p.shot('52-vor'); await p.tap('Los'); await p.waitForTimeout(4000); await p.shot('53-vor-lauf'); await p.keyboard.press('Escape'); await p.home();
     await p.getByRole('button', { name: 'Rückblick' }).click(); await p.shot('54-rueckblick'); await p.keyboard.press('Escape'); await p.home();
-    await p.tap('Bewegen'); await p.locator('.gang').nth(1).click(); await p.waitForTimeout(4500); await p.shot('55-uebung');
+    await p.tap('Bewegen'); await p.locator('.gang').nth(1).click(); await p.waitForTimeout(4500); await p.shot('55-uebung'); await p.evaluate(() => __app.go('sterne')); await p.waitForTimeout(3500); await p.shot('56-sterne'); await p.evaluate(() => __app.go('stapeln')); await p.waitForTimeout(2500); await p.shot('57-stapeln'); await p.evaluate(() => __app.go('zupfen')); await p.waitForTimeout(1500); await p.shot('58-zupfen'); await p.evaluate(() => __app.go('decke')); await p.waitForTimeout(2500); await p.shot('59-decke');
   },
   async klein() {
     const p = await open('klein', { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await onboard(p); await seed(p); await p.shot('60-start');
-    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
-    await p.setViewportSize({ width: 740, height: 360 }); await p.evaluate(() => __app.home()); await p.shot('61-quer'); await p.evaluate(() => __app.go('viel')); await p.shot('62-quer-viel');
+    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten', 'orte', 'sterne', 'decke', 'zupfen', 'stapeln', 'kleiner', 'tee', 'warum', 'alles']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
+    await p.setViewportSize({ width: 740, height: 360 }); await p.evaluate(() => __app.home()); await p.shot('61-quer'); await p.evaluate(() => __app.go('viel')); await p.shot('62-quer-viel'); await p.evaluate(() => __app.go('zupfen')); await p.shot('63-quer-zupfen'); await p.evaluate(() => __app.go('sterne')); await p.shot('64-quer-sterne');
   },
   // Klang: jede Schicht hörbar, nichts übersteuert
   async ton() {
@@ -179,9 +219,9 @@ const flows = {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const m = async (ms) => { let pk = 0, e = 0, n = 0; for (let t = 0; t < ms; t += 400) { await wait(400); a.getFloatTimeDomainData(buf); for (const v of buf) { pk = Math.max(pk, Math.abs(v)); e += v * v; n++; } } return [+Math.sqrt(e / n).toFixed(4), +pk.toFixed(2)]; };
       __app.autoSound = () => {}; const back = __app.world.st; back.lazy = true;
-      for (const id of Object.keys(s.layers)) { s.mix({ [id]: 0.6 }, 0.05); await wait(400); out[id] = await m({ saiten: 11000, atem: 5000 }[id] || 2400); }
+      for (const id of Object.keys(s.layers)) { s.mix({ [id]: 0.6 }, 0.05); await wait(400); out[id] = await m({ saiten: 11000, atem: 5000, voegel: 9000, wellen: 6000 }[id] || 2400); }
       s.mix({}, 0.05); await wait(500); s.purring(1, 0.6); await wait(900); out.kraulen = await m(1200); s.purring(0, 0); await wait(1500);
-      s.hum(); out.hm = await m(1200); s.chime('ok'); out.glocke = await m(1200); return out;
+      s.stein(0.2); s.stein(0.5); out.stein = await m(400); s.hum(); out.hm = await m(1200); s.chime('ok'); out.glocke = await m(1200); return out;
     });
     console.log('Klang [Lautheit, Spitze]:', JSON.stringify(r));
     for (const [k, v] of Object.entries(r)) if (Array.isArray(v)) { assert.ok(v[0] > 0.002, `${k} ist stumm`); assert.ok(v[1] < 1.6, `${k} zu laut: ${v[1]}`); }
@@ -189,11 +229,14 @@ const flows = {
   // Als Seite in claude.ai: nachgebautes Konto mit Speicher, zweites Gerät bekommt alles
   async konto() {
     const mock = (seed) => { const docs = new Map(Object.entries(seed || {})), subs = new Set(); const snap = () => ({ docs: [...docs].map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache: false, hasPendingWrites: false } }); globalThis.__docs = docs; const fire = () => subs.forEach((f) => f(snap()));
-      globalThis.claude = { use: async (n) => ({ db: { collection: () => ({ doc: (id) => ({ set: async (d) => { docs.set(id, JSON.parse(JSON.stringify(d))); setTimeout(fire, 5); } }), onSnapshot: (f) => { subs.add(f); setTimeout(() => f(snap()), 300); } }) }, user: { id: async () => 'u1' }, tts: { speak: async (t) => { (globalThis.__gesagt ||= []).push(t); await new Promise((r) => setTimeout(r, 400)); }, stop: async () => {} }, downloads: { save: async (o) => { globalThis.__saved = o; } } })[n] || null }; };
+      globalThis.claude = { use: async (n) => ({ db: { collection: () => ({ doc: (id) => ({ set: async (d) => { docs.set(id, JSON.parse(JSON.stringify(d))); setTimeout(fire, 5); } }), onSnapshot: (f) => { subs.add(f); setTimeout(() => f(snap()), 300); } }) }, user: { id: async () => 'u1' }, tts: { speak: async (t) => { (globalThis.__gesagt ||= []).push(t); await new Promise((r) => setTimeout(r, 400)); }, stop: async () => {} }, sample: { json: async (t) => { (globalThis.__gefragt ||= []).push(t); await new Promise((r) => setTimeout(r, 300)); return t.includes('schon_versucht') ? { schritte: ['Tür aufmachen', 'Ein Teil aufheben'] } : { schritte: ['1. Aufstehen', 'Fünf Socken einsammeln', 'Aufhören'] }; } }, downloads: { save: async (o) => { globalThis.__saved = o; } } })[n] || null }; };
     const one = async (seed) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' }); const p = await c.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', (e) => problems.push(`konto: ${e.message}`)); await p.addInitScript(() => { globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 90); }); await p.addInitScript(mock, seed); await p.goto(url.replace('dist/index', 'dist/artifact/index')); await p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden')); p.tap = (t) => p.getByRole('button', { name: t, exact: true }).first().click(); p.home = () => p.getByRole('heading', { name: /Was brauchst du/ }).waitFor(); return p; };
     const p = await one(); await onboard(p); await p.tap('Lichtblick'); await p.getByRole('textbox').fill('Warme Socken'); await p.tap('In sein Fell stecken'); await p.tap('leichter'); await p.home();
     await p.getByRole('button', { name: 'Einstellungen' }).click(); await p.getByText('privat in deinem Claude-Konto').waitFor(); await p.tap('Sicherung speichern'); await p.waitForFunction(() => globalThis.__saved?.data.includes('Warme Socken')); await p.waitForTimeout(1200);
     await p.evaluate(() => __app.go('geschichten')); await p.getByRole('button', { name: /Fluss/ }).click(); await p.waitForFunction(() => globalThis.__gesagt?.length >= 3); await p.tap('Aufhören');
+    await p.evaluate(() => __app.go('kleiner')); await p.getByLabel('Was ist gerade zu groß?').fill('Zimmer'); await p.tap('Claude soll zerlegen'); await p.getByLabel('Schritt 2').waitFor(); assert.equal(await p.getByLabel('Schritt 1').inputValue(), 'Aufstehen'); await p.tap('So machen wir es'); await p.tap('Noch zu groß'); await p.getByText('Noch kleiner').waitFor(); await p.tap('So machen wir es'); await p.getByText('Tür aufmachen').waitFor();
+    assert.equal(await p.evaluate(() => __app.store.all('schritte')[0].d.steps.length), 4);
+    await p.evaluate(() => __app.go('kleiner')); await p.getByLabel('Was ist gerade zu groß?').fill('Ich will nicht mehr leben'); await p.tap('Claude soll zerlegen'); await p.tap('Menschen erreichen'); await p.getByText('116 111').waitFor(); assert.equal(await p.evaluate(() => __gefragt.length), 2, 'Notlagen gehen nicht an Claude');
     const docs = await p.evaluate(() => Object.fromEntries(__docs)); assert.ok(JSON.stringify(docs).includes('Warme Socken'));
     const q = await one(docs); await q.home(); assert.equal(await q.evaluate(() => __app.store.one('ich').riese), 'Brumm'); assert.equal(await q.evaluate(() => __app.store.all('moment').length), 1);
   },

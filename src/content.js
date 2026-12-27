@@ -36,6 +36,12 @@ export const GUESTS = [
   { day: 18, id: 'pferd', name: 'Ein Pferd', line: 'Es hat Zeit mitgebracht.' },
   { day: 24, id: 'nachbar', name: 'Licht in der Ferne', line: 'Da drüben zeltet noch jemand. Ihr winkt euch manchmal zu.' },
   { day: 30, id: 'ballon', name: 'Ein Ballon', line: 'Er fährt vorbei, ohne irgendwo hinzumüssen.' },
+  { day: 36, id: 'schnecke', name: 'Eine Schnecke', line: 'Sie war schon am ersten Tag unterwegs hierher.' },
+  { day: 45, id: 'kraniche', name: 'Kraniche', line: 'Sie ziehen drüber weg und tun so, als wüssten sie genau, wohin.' },
+  { day: 55, id: 'schildkroete', name: 'Eine Schildkröte', line: 'Sie hat ihr Zelt immer dabei und findet deins trotzdem schön.' },
+  { day: 70, id: 'fuchs', name: 'Ein Fuchs', line: 'Er hat sich zusammengerollt wie der Große. Die beiden reden nicht darüber.' },
+  { day: 85, id: 'laternen', name: 'Schwimmende Laternen', line: 'Sie steigen, wenn es dunkel wird. Jemand da drüben hat auch einen guten Tag gehabt.' },
+  { day: 100, id: 'nocheiner', name: 'Noch einer', line: 'Ganz hinten am Horizont. Er schläft auch. Offenbar geht das überall.' },
 ];
 
 // --- Träume: einer pro Besuchstag ----------------------------------------
@@ -85,6 +91,18 @@ export const DREAMS = [
   'Im Traum riecht die Zeit nach Regen auf warmem Stein und vergeht nur, wenn man sie lässt.',
   'Eine Socke sucht seit Jahren die zweite. Er hatte sie die ganze Zeit unterm Bauch. Es gibt ein Fest.',
   'Er träumt, dass er wach ist und auf dich aufpasst. Das ist kein Traum. Er merkt es nur nicht.',
+  'Er träumt, er sei eine Decke. Darunter schläft jemand, der viel getragen hat.',
+  'Im Traum hat jemand die Berge abgestaubt. Darunter waren sie blau.',
+  'Ein Zug hält auf seinem Rücken. Niemand steigt aus, alle schauen nur kurz und lächeln.',
+  'Er lernt im Traum eine Sprache, die nur aus Pausen besteht. Er spricht sie sofort fließend.',
+  'Eine Kartoffel erzählt ihm von oben. Sie war noch nie da, aber sie hat viel gehört.',
+  'Er träumt, dass jeder Seufzer irgendwo als warmer Wind ankommt.',
+  'Im Traum verkauft ein Igel Luftballons. Es ist ein kurzes Geschäft, aber ein lautes.',
+  'Er soll eine Rede halten. Er atmet einmal ein und einmal aus. Tosender Applaus.',
+  'Die Nacht hat ihre Schlüssel verloren und muss bei ihm warten, bis es hell wird.',
+  'Er findet ein altes Foto von sich. Man sieht nur Wiese. Er erkennt sich trotzdem.',
+  'Im Traum fragt ihn ein Kieselstein, wie man groß wird. „Liegen bleiben“, sagt er, „und Besuch bekommen.“',
+  'Er träumt, dass du heute etwas geschafft hast, das keiner gesehen hat. Er klatscht mit einer Zehe.',
 ];
 
 // --- Zu viel gerade: fünf Sinne ------------------------------------------
@@ -148,13 +166,15 @@ export const ROUTINES = [
 export const SOUNDS = [
   { id: 'atem', name: 'Sein Atem' }, { id: 'herz', name: 'Herzschlag' }, { id: 'wind', name: 'Wind im Gras' },
   { id: 'regen', name: 'Regen aufs Zelt' }, { id: 'feuer', name: 'Lagerfeuer' }, { id: 'grillen', name: 'Grillen' },
-  { id: 'saiten', name: 'Saiten' }, { id: 'brumm', name: 'Tiefes Rauschen' },
+  { id: 'saiten', name: 'Saiten' }, { id: 'brumm', name: 'Tiefes Rauschen' }, { id: 'wellen', name: 'Wellen' }, { id: 'voegel', name: 'Vögel' },
 ];
 export const MIXES = {
   Lager: { atem: 0.5, wind: 0.4, feuer: 0.5, saiten: 0.35 },
   Regenzelt: { atem: 0.35, regen: 0.75, feuer: 0.25 },
   Einschlafen: { atem: 0.6, herz: 0.45, brumm: 0.4 },
   Konzentration: { brumm: 0.65, regen: 0.35 },
+  'Am Meer': { wellen: 0.7, wind: 0.2, atem: 0.25 },
+  Waldmorgen: { voegel: 0.55, wind: 0.3, atem: 0.3 },
   Sommernacht: { atem: 0.35, grillen: 0.5, wind: 0.3, saiten: 0.3 },
 };
 

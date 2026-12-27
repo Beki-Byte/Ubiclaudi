@@ -97,6 +97,19 @@ export class Sound {
         this.every(() => { if (!this.active('grillen')) return; const t = c.currentTime + 0.02; const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { e.gain.setTargetAtTime(0.035, t + i * 0.055, 0.006); e.gain.setTargetAtTime(0, t + i * 0.055 + 0.026, 0.008); } }, r * 0.5, r * 0.9);
       }
     }
+    { // Wellen: drei Brandungen, jede in ihrem eigenen Takt
+      const g = this.layer('wellen');
+      const u = c.createGain(); u.gain.value = 0.3; this.src(this.brown, 0.7).connect(this.filt('lowpass', 300)).connect(u).connect(g);
+      for (const [f, pan, T] of [[700, -0.45, 9.5], [980, 0.4, 12.3], [560, 0.05, 15.1]]) {
+        const lp = this.filt('lowpass', f, 0.5), a = c.createGain(), p = c.createStereoPanner(); a.gain.value = 0.02; p.pan.value = pan; this.src(this.white, 0.9).connect(lp).connect(a).connect(p).connect(g);
+        this.every(() => { const t = c.currentTime + 0.05, k = rand(0.7, 1.1); a.gain.cancelScheduledValues(t); a.gain.setTargetAtTime(0.24 * k, t, T * 0.12); a.gain.setTargetAtTime(0.02, t + T * 0.36, T * 0.17); lp.frequency.setTargetAtTime(f * 2.3, t, T * 0.12); lp.frequency.setTargetAtTime(f * 0.7, t + T * 0.34, T * 0.16); }, T * 0.9, T * 1.1);
+      }
+    }
+    { // Vögel: kurze gepfiffene Rufe, jeder Vogel hat zwei, drei eigene
+      const g = this.layer('voegel'); g.connect(this.verb);
+      const RUF = [[[3100, 3900, 0.07], [3900, 3100, 0.09], [3100, 3900, 0.07]], [[2500, 2350, 0.22], [2050, 2000, 0.3]], [[4300, 3500, 0.05], [4300, 3500, 0.05], [4300, 3500, 0.05], [4500, 3300, 0.12]], [[2800, 3300, 0.12], [3300, 2700, 0.16]]];
+      this.every(() => { if (!this.active('voegel')) return; const ruf = RUF[Math.floor(Math.random() * RUF.length)], k = rand(0.92, 1.1), p = c.createStereoPanner(), v = rand(0.05, 0.16); p.pan.value = rand(-0.9, 0.9); p.connect(g); let t = c.currentTime + 0.03; for (let n = Math.random() < 0.5 ? 1 : 2; n > 0; n--) { for (const [a, b, d] of ruf) { const o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(a * k, t); o.frequency.exponentialRampToValueAtTime(b * k, t + d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + d * 0.25); e.gain.linearRampToValueAtTime(0, t + d); o.connect(e).connect(p); o.start(t); o.stop(t + d + 0.02); t += d + 0.045; } t += rand(0.2, 0.5); } }, 0.7, 3.6);
+    }
     { // tiefes Rauschen
       const g = this.layer('brumm'); this.src(this.brown, 0.8).connect(this.filt('lowpass', 380)).connect(g);
     }
@@ -121,6 +134,13 @@ export class Sound {
   }
   pluck(i, v = 0.4, delay = 0, to = this.cue) { if (!this.on || !this.strings) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.strings[i]; g.gain.value = v; s.connect(g).connect(to); s.start(c.currentTime + delay); }
   chime(kind = 'ok') { const m = { ok: [2, 4, 5], ein: [2, 4], aus: [4, 0], traum: [5, 7, 8, 6], ende: [4, 2, 0] }[kind] || [2]; m.forEach((n, i) => this.pluck(n, 0.32, i * 0.16)); }
+  // Stein auf Stein: kurzes, trockenes Klacken
+  stein(m = 0.2) {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime, f = 520 - Math.min(0.5, m) * 520;
+    for (const [q, v, d] of [[1, 0.5, 0.07], [2.7, 0.28, 0.035], [4.3, 0.12, 0.02]]) { const o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(f * q * rand(0.96, 1.04), t); o.frequency.exponentialRampToValueAtTime(f * q * 0.8, t + d); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.001, t + d * 1.6); o.connect(e).connect(this.cue); o.start(t); o.stop(t + d * 2); }
+    const s = c.createBufferSource(), e = c.createGain(); s.buffer = this.white; e.gain.setValueAtTime(0.16, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(this.filt('bandpass', 1500, 0.8)).connect(e).connect(this.cue); s.start(t, rand(0, 4), 0.08);
+  }
   // „Hm.“
   hum(up = false) {
     if (!this.on) return;
@@ -155,6 +175,7 @@ export class Sound {
   restore() { if (this.on) { this.master.gain.cancelScheduledValues(this.ctx.currentTime); this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.4); } }
 }
 
-export function autoMix(w, night, season) {
-  return { atem: 0.4, wind: 0.12 + w.wind * 0.5, regen: season.winter > 0.4 ? 0 : w.rain * 0.7, feuer: 0.3, grillen: night > 0.5 && w.rain < 0.2 ? season.summer * 0.4 : 0, saiten: 0.3 };
+export function autoMix(w, night, season, ort = 'steppe') {
+  const leise = w.rain < 0.3 ? 1 - w.rain * 2 : 0;
+  return { wellen: ort === 'meer' ? 0.55 : 0, voegel: night < 0.45 && season.winter < 0.6 ? leise * (ort === 'wald' ? 0.6 : 0.16) : 0, atem: 0.4, wind: 0.12 + w.wind * 0.5, regen: season.winter > 0.4 ? 0 : w.rain * 0.7, feuer: 0.3, grillen: night > 0.5 && w.rain < 0.2 ? season.summer * 0.4 : 0, saiten: 0.3 };
 }

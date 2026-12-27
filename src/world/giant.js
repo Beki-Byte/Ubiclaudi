@@ -56,10 +56,10 @@ export function sdf(p) {
   }
   return d;
 }
-function grad(p, e = 0.05) {
+export function grad(p, e = 0.05) {
   return norm([0, 1, 2].map((i) => { const a = [...p], b = [...p]; a[i] += e; b[i] -= e; return sdf(a) - sdf(b); }));
 }
-function toSurface(from, dir) {
+export function toSurface(from, dir) {
   let p = [...from];
   for (let i = 0; i < 80; i++) { const d = sdf(p); if (d > -0.01) break; const s = Math.max(0.04, -d * 0.7); p = p.map((v, j) => v + dir[j] * s); }
   return p;
@@ -138,9 +138,15 @@ function coat(p, n) {
   const moss = Math.max(0, THREE.MathUtils.smoothstep(n[1], 0.45, 0.9)) * THREE.MathUtils.smoothstep(nz, -0.05, 0.45) * (reg.body + 0.5 * reg.neck);
   return { c, fur, flow: fl, moss, reg };
 }
-const breathW = (p) => Math.exp(-(((p[0] - 0.5) / 7.5) ** 2) - (((p[1] - 4) / 5) ** 2) * 0.6) * (p[2] > 7 ? 0.35 : 1);
+export const breathW = (p) => Math.exp(-(((p[0] - 0.5) / 7.5) ** 2) - (((p[1] - 4) / 5) ** 2) * 0.6) * (p[2] > 7 ? 0.35 : 1);
 
-const BREATHE = `vec3 breathe(vec3 p, vec3 n, float w){ return p + (n * .42 + vec3(0., .3, 0.)) * w * uBreath; }`;
+// Atem, dazu kleine Bewegungen: ein Ohr zuckt, die Schwanzspitze hebt sich
+const v3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(', ')})`;
+const EAR = [1, -1].map((s) => ({ b: at(-0.7, s * 1.75, 1.9), d: norm(at(-1.35, s * 2.75, 3.95).map((v, i) => v - at(-0.7, s * 1.75, 1.9)[i])) }));
+const BREATHE = `uniform vec3 uTwitch; float ohr(vec3 p, vec3 b, vec3 d){ vec3 q = p - b; float h = dot(q, d); return smoothstep(.1, 2.3, h) * smoothstep(1.7, 1.1, length(q - d * h)); }
+  vec3 breathe(vec3 p, vec3 n, float w){ vec3 o = p + (n * .42 + vec3(0., .3, 0.)) * w * uBreath;
+    o += ${v3(SD.map((v, i) => v * 0.9 - UP[i] * 0.35))} * ohr(p, ${v3(EAR[0].b)}, ${v3(EAR[0].d)}) * uTwitch.x + ${v3(SD.map((v, i) => -v * 0.9 - UP[i] * 0.35))} * ohr(p, ${v3(EAR[1].b)}, ${v3(EAR[1].d)}) * uTwitch.y;
+    o.y += smoothstep(4.6, -.6, p.x) * smoothstep(8.2, 9.2, p.z) * step(-2.7, p.x) * step(p.y, 3.2) * uTwitch.z; return o; }`;
 
 export function buildGiant({ tufts = 60000, step = 0.42 } = {}) {
   const group = new THREE.Group();

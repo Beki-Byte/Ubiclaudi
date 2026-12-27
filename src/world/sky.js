@@ -23,12 +23,12 @@ const mix = (out, name, alt) => {
 export function buildSky() {
   const u = uniforms({
     uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3() },
-    uSunC: { value: new THREE.Color() }, uCloud: { value: 0.3 }, uPhase: { value: 0.5 }, uDay: { value: 1 }, uStars: { value: 0 },
+    uSunC: { value: new THREE.Color() }, uCloud: { value: 0.3 }, uPhase: { value: 0.5 }, uDay: { value: 1 }, uStars: { value: 0 }, uPolar: { value: 0 }, uEcht: { value: 0 },
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 40, 24), new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uZen, uHor, uSunDir, uMoonDir, uSunC, uFogCol; uniform float uTime, uCloud, uPhase, uDay, uStars, uWind;
+    fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uZen, uHor, uSunDir, uMoonDir, uSunC, uFogCol; uniform float uTime, uCloud, uPhase, uDay, uStars, uWind, uPolar, uEcht;
       float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
       float fbm(vec2 p){ float a = .5, s = 0.; for(int i=0;i<5;i++){ s += a*n(p); p = mat2(1.6,1.2,-1.2,1.6)*p; a *= .5; } return s; }
@@ -45,7 +45,7 @@ export function buildSky() {
         // Sterne und ein Band
         float band = exp(-pow(dot(d, normalize(vec3(.55, .35, .76))) * 3.4, 2.));
         float st = stars(d, 9., .72) + stars(d, 17., .82) * .6 + stars(d, 30., .8) * .35 * (.3 + band);
-        c += (vec3(.95,.93,1.) * st + vec3(.2,.2,.32) * band * fbm(d.xz * 4. + d.y * 3.) * .6) * uStars * smoothstep(.02, .3, y);
+        c += (vec3(.95,.93,1.) * st * mix(.75, .3, uEcht) + vec3(.2,.2,.32) * band * fbm(d.xz * 4. + d.y * 3.) * .6) * uStars * smoothstep(.02, .3, y);
         // Mond mit Phase
         vec3 mr = normalize(cross(vec3(0,1,0), uMoonDir)), mu = cross(uMoonDir, mr);
         vec2 m = vec2(dot(d, mr), dot(d, mu)) / .042; float md = length(m);
@@ -55,6 +55,12 @@ export function buildSky() {
           c = mix(c, mix(c * 1.12, vec3(1., .97, .88) * cr, lt), smoothstep(1., .94, md) * mix(1., .45, uDay)); }
         float illum = .5 - .5 * cos(uPhase * 6.28318);
         c += vec3(.55,.6,.8) * exp(-md * .28) * .2 * illum * (1. - uDay);
+        // Nordlicht: Vorhänge, die sich langsam falten
+        if (uPolar > .01 && y > .02) { float az = atan(d.x, -d.z); vec3 au = vec3(0.);
+          for (int i = 0; i < 3; i++) { float fi = float(i); float x = az * (2.2 + fi * .7) + uTime * (.012 + fi * .006) + fi * 2.1; float fold = fbm(vec2(x, uTime * .018 + fi * 4.)); float base = .1 + fi * .075 + (fold - .5) * .3;
+            float up = y - base; float ray = .45 + .55 * n(vec2(x * 13. + fold * 6., uTime * .11)); float c1 = smoothstep(0., .025, up) * exp(-max(0., up) * mix(8., 4.2, ray)) * ray * smoothstep(.28, .6, fbm(vec2(x * .8 + 3., uTime * .01 + fi)));
+            au += mix(vec3(.22, .95, .55), vec3(.55, .3, .85), smoothstep(.03, .3, up)) * c1; }
+          c += au * uPolar * (1. - uDay) * .62 * (1. - uCloud * .6); }
         // Wolken
         vec2 q = d.xz / (d.y + .16) * 1.05; float t = uTime * (.004 + uWind * .012);
         float f1 = fbm(q * .85 + vec2(t, t * .3)), f2 = fbm(q * 1.9 + vec2(t * 1.7, 0.) + f1 * 1.3);
@@ -80,9 +86,9 @@ export function buildSky() {
   const S = new THREE.Vector3(), M = new THREE.Vector3();
 
   return {
-    mesh,
+    mesh, echt(v) { u.uEcht.value = v; },
     // sunAlt/az, moonAlt/az in Grad; w: { cloud, fog, wind }
-    set({ sun, moon, phase, w, season }) {
+    set({ sun, moon, phase, w, season, polar = 0 }) {
       dirOf(sun.alt, sun.az, S); dirOf(moon.alt, moon.az, M);
       u.uSunDir.value.copy(S); u.uMoonDir.value.copy(M); u.uPhase.value = phase;
       const day = THREE.MathUtils.smoothstep(sun.alt, -8, 6);
@@ -97,7 +103,7 @@ export function buildSky() {
       grey.setRGB(l2 * 0.95, l2 * 0.97, l2);
       u.uHor.value.lerp(grey, gloom * 0.72).multiplyScalar(1 - gloom * 0.16);
       mix(u.uSunC.value, 'l', sun.alt).multiplyScalar(1 - gloom * 0.85);
-      u.uCloud.value = w.cloud;
+      u.uCloud.value = w.cloud; u.uPolar.value = polar;
       u.uStars.value = U.uNight.value * (1 - gloom * 0.9);
       // Hauptlicht: Sonne, nachts Mond (sanft überblendet)
       mix(U.uKeyCol.value, 'l', sun.alt).multiplyScalar(1 - gloom * 0.5);

@@ -44,7 +44,7 @@ export function rueckblick(app) {
   if (dreams.length) s.add(h('details', {}, h('summary', {}, `Seine Träume (${dreams.length} von ${DREAMS.length})`), h('ul.liste', {}, dreams.reverse().map((n) => h('li', {}, DREAMS[n])))));
   const ged = store.all('gedanke').slice(-8).reverse();
   if (ged.length) s.add(h('details', {}, h('summary', {}, 'Sätze, die auch stimmen'), h('ul.liste', {}, ged.map((g) => h('li', {}, g.d.satz)))));
-  s.add(suche(app));
+  s.add(btn('Seine Decke ansehen', () => app.go('decke')), suche(app));
 }
 
 function tagZeigen(app, box, k) {
@@ -53,6 +53,8 @@ function tagZeigen(app, box, k) {
   for (const m of on('mood')) li.push([m, h('li', {}, h('b', {}, `${timeText(m.d.t)} ${weatherName(m.d.x, m.d.y)}`), m.d.words?.length ? h('p', {}, m.d.words.join(', ')) : null, m.d.note ? h('p.leise', { style: { 'white-space': 'pre-wrap', 'overflow-wrap': 'anywhere' } }, m.d.note) : null, app.confirmBtn('Löschen', 'Wirklich löschen', () => { store.remove(m.id); rueckblick(app); }, 'mini'))]);
   for (const m of on('moment')) li.push([m, h('li', {}, h('b', {}, 'Lichtblick'), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text))]);
   for (const m of on('gedanke')) li.push([m, h('li', {}, h('b', {}, 'Sortiert'), h('p.leise', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.satz))]);
+  for (const m of on('schritte')) li.push([m, h('li', {}, h('b', {}, 'Kleiner gemacht'), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text), h('p.leise', {}, `${m.d.steps.filter((x) => x.done).length} von ${m.d.steps.length} Schritten`))]);
+  for (const m of on('bild')) li.push([m, h('li', {}, `Sternbild: ${m.d.name}`)]);
   li.sort((a, b) => a[0].d.t - b[0].d.t);
   const sl = on('sleep')[0], needs = [...new Set(on('need').map((n) => n.d.need))], tools = [...new Set(on('use').map((u) => TOOLS[u.d.tool]).filter(Boolean))];
   box.replaceChildren(h('h3', {}, dateText(new Date(`${k}T12:00`))), h('ul.liste', {}, li.map((x) => x[1]), sl ? h('li', {}, `Nacht: ${sl.d.bed} bis ${sl.d.wake}`) : null, needs.length ? h('li', {}, needs.map((n) => NEEDS.find((x) => x.id === n)?.name).filter(Boolean).join(', ')) : null, tools.length ? h('li', {}, `Gemacht: ${tools.join(', ')}`) : null));
@@ -77,7 +79,7 @@ function suche(app) {
   const i = h('input', { type: 'search', id: 'suche', placeholder: 'In deinen Texten suchen', 'aria-label': 'In deinen Texten suchen', oninput: () => {
     const q = i.value.trim().toLowerCase();
     if (q.length < 2) { out.replaceChildren(); return; }
-    const all = ['mood', 'moment', 'worry', 'gedanke', 'stein'].flatMap((k) => app.store.all(k)).map((e) => ({ t: e.d.t, s: [e.d.text, e.d.satz].filter(Boolean).join(' / ') || [e.d.words?.join(', '), e.d.note].filter(Boolean).join(': ') })).filter((e) => e.s.toLowerCase().includes(q)).sort((a, b) => b.t - a.t).slice(0, 30);
+    const all = ['mood', 'moment', 'worry', 'gedanke', 'stein', 'schritte', 'bild'].flatMap((k) => app.store.all(k)).map((e) => ({ t: e.d.t, s: [e.d.text, e.d.satz, e.k === 'bild' ? `Sternbild: ${e.d.name}` : ''].filter(Boolean).join(' / ') || [e.d.words?.join(', '), e.d.note].filter(Boolean).join(': ') })).filter((e) => e.s.toLowerCase().includes(q)).sort((a, b) => b.t - a.t).slice(0, 30);
     out.replaceChildren(...(all.length ? all.map((e) => h('li', {}, h('span.leise', {}, dateText(e.t, { day: 'numeric', month: 'long', year: 'numeric' })), h('p', { style: { 'overflow-wrap': 'anywhere' } }, e.s))) : [h('li.leise', {}, 'Nichts gefunden.')]));
   } });
   return h('div', {}, i, out);

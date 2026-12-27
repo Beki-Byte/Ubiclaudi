@@ -243,3 +243,42 @@ test('Nachts schickt niemand nach draußen', () => {
     while ((v = suggest({ x, y, now: new Date(2026, 5, 5, 23, 30).getTime(), skip }))) { assert.notEqual(v.tool, 'raus'); skip.push(v.tool); }
   }
 });
+
+// --- Runde 2 ---------------------------------------------------------------
+test('Sternbilder kennen ihre Sterne, Planeten stehen dort, wo sie standen', async () => {
+  const { STARS, BILDER, planets, altaz, nacht } = await import('../src/sterne.js');
+  for (const b of BILDER) for (const k of b.l.flat()) assert.ok(STARS[k], `${b.name}: ${k}`);
+  assert.equal(new Set(BILDER.map((b) => b.id)).size, BILDER.length);
+  const p = Object.fromEntries(planets(Date.parse('2020-12-21T18:00Z')).map((x) => [x.name, x]));   // große Konjunktion
+  assert.ok(Math.abs(p.Jupiter.ra - p.Saturn.ra) * 15 < 0.3 && Math.abs(p.Jupiter.dec - p.Saturn.dec) < 0.3);
+  for (const h of [0, 7, 15, 21]) assert.ok(Math.abs(altaz(...STARS.polaris, Date.UTC(2026, 4, 3, h)).alt - 51) < 1);
+  assert.equal(nacht(new Date(2026, 7, 13, 1).getTime()).strom.name, 'Perseiden');
+  assert.equal(nacht(new Date(2026, 5, 20, 23).getTime()).strom, null);
+  assert.ok(nacht(new Date(2027, 0, 1, 0, 10).getTime()).feuerwerk && !nacht(new Date(2027, 0, 1, 3).getTime()).feuerwerk);
+});
+test('Ein Steinturm hält, wenn er gerade steht, und fällt, wenn er schief ist', async () => {
+  const { pruefen, neuerStein } = await import('../src/stapel.js');
+  const s = (x) => ({ x, w: 0.8, h: 0.2, m: 1 });
+  assert.equal(pruefen([]).fall, -1); assert.equal(pruefen([s(0)]).fall, -1);
+  assert.equal(pruefen([s(0), s(0.05), s(-0.05), s(0)]).fall, -1);
+  assert.equal(pruefen([s(0), s(0), s(1.4)]).fall, 2);
+  assert.ok(pruefen([s(0), s(0.35), s(0.7), s(1.05)]).fall >= 1, 'treppauf kippt');
+  assert.ok(pruefen([s(0), s(0)]).ruhe > pruefen([s(0), s(0.4)]).ruhe);
+  for (let i = 0; i < 40; i++) { const n = neuerStein(Math.random, i); assert.ok(n.w > 0.2 && n.h > 0.1 && n.m > 0); }
+});
+test('Die Decke bekommt je Tag eine Reihe, auch ohne Wetter', async () => {
+  const { reihen, garn } = await import('../src/decke.js');
+  const items = { visit: [{ d: { t: new Date(2026, 1, 1, 12).getTime() } }, { d: { t: new Date(2026, 1, 3, 12).getTime() } }], mood: [{ d: { t: new Date(2026, 1, 3, 13).getTime(), x: 0.8, y: 0.8 } }], moment: [{ d: { t: new Date(2026, 1, 3, 14).getTime() } }] };
+  const r = reihen({ all: (k) => items[k] || [] });
+  assert.deepEqual(r.map((x) => x.day), ['2026-02-01', '2026-02-03']); assert.equal(r[0].x, undefined); assert.equal(r[1].knopf, true);
+  assert.notDeepEqual(garn(0.9, 0.9), garn(-0.9, 0.9)); for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) assert.ok(garn(x, y).every((v) => v >= 0 && v <= 255));
+});
+test('Kleine Schritte: aufräumen, Reihenfolge, Notlagen erkennen', async () => {
+  const { klingtNachNot, saeubern, naechster, auftrag } = await import('../src/schritte.js');
+  assert.deepEqual(saeubern(['1. Aufstehen', ' - Licht  an ', '', null, { schritt: 'Fertig' }]), ['Aufstehen', 'Licht an', 'Fertig']);
+  assert.deepEqual(saeubern('nichts'), []); assert.equal(saeubern(Array(20).fill('x')).length, 7);
+  assert.equal(naechster({ steps: [{ done: 1 }, { done: 0 }] }), 1); assert.equal(naechster({ steps: [{ done: 1 }] }), -1);
+  for (const t of ['Ich will nicht mehr leben', 'mich umbringen', 'will mir was antun', 'ich ritze mich', 'Suizidgedanken', 'ich möchte mich selbst verletzen']) assert.ok(klingtNachNot(t), t);
+  for (const t of ['Zimmer aufräumen', 'Mathe lernen', 'Koffer packen für Moritz', 'Referat über Ritter halten', 'Kritzeleien sortieren', 'Pflanzen umtopfen']) assert.ok(!klingtNachNot(t), t);
+  assert.ok(auftrag('Zimmer').includes('<vorhaben>Zimmer</vorhaben>'));
+});
