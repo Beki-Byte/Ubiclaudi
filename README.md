@@ -19,6 +19,7 @@ npm run check     # Logik, Bau und einmal alles durchklicken
 - `src/sound.js` Klänge, vollständig berechnet
 - `src/sterne.js` echter Sternenhimmel: Sterne, Planeten, Sternschnuppen, berechnet für Mitteleuropa
 - `src/stapel.js`, `src/decke.js`, `src/schritte.js` Steintürme, Strickdecke, kleine Schritte
+- `src/ticks.js`, `src/flicken.js` Karten „Wie ticke ich?“ und gestickte Aufnäher
 - `src/breath.js` Atemführung und Erkennung über Finger oder Bewegungssensor
 - `src/store.js` Speichern, Abgleich, Verschlüsselung (AES-GCM)
 

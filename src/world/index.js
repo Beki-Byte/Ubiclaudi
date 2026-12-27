@@ -8,7 +8,7 @@ import { buildGuests, glowScale } from './guests.js';
 import { buildFall, buildMoments, buildWisps } from './air.js';
 import { buildHimmel } from './himmel.js';
 import { buildOrte, ORTE } from './orte.js';
-import { buildDecke, buildStapel, PLATZ } from './dinge.js';
+import { buildDecke, buildStapel, PLATZ, buildFlicken } from './dinge.js';
 import { sun, moonPhase, season } from '../almanac.js';
 import { nacht } from '../sterne.js';
 
@@ -25,6 +25,7 @@ const VIEWS = {
   fell:    { p: [-13.5, 5.6, 22], t: [-8.6, 3.9, 6], wide: 15, tall: 9.5, tt: [-9.2, 3.2, 6] },
   decke:   { p: [11, 8.6, 27], t: [7.4, 4.9, 2], wide: 17, tall: 11.5, tt: [7.6, 4.3, 2] },
   stapeln: { p: [PLATZ[0], 2.3, 29], t: [PLATZ[0], 1.55, 19.6], wide: 7.4, tall: 4.4, tt: [PLATZ[0], 1.3, 19.6] },
+  zelt:    { p: [8, 3.6, 28], t: [9.9, 1.45, 15.8], wide: 9.5, tall: 6.2, tt: [10, 0.75, 15.8] },
   ort:     { p: [4, 8.5, 56], t: [1, 5.6, 0], wide: 60, tall: 34, tt: [-1, 5, 2] },
   himmel:  { p: [-1, 2.6, 34], t: [-2, 13, 0], wide: 26, tall: 17, tt: [-3, 11, 0] },
 };
@@ -51,7 +52,8 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   const land = buildLand({ blades: small ? 46000 : 78000, clear });
   scene.add(land.group);
   onProgress(0.85); await pause();
-  const tent = buildTent(), fire = buildFire(), smoke = buildSmoke(), person = buildPerson(), bundles = buildBundles(), cairn = buildCairn();
+  const tent = buildTent(), fire = buildFire(), smoke = buildSmoke(), person = buildPerson(), bundles = buildBundles(), cairn = buildCairn(), flicken = buildFlicken();
+  tent.add(flicken.group);
   const guests = buildGuests(giant.spots), fall = buildFall(), moments = buildMoments(giant.spots), wisps = buildWisps(giant.crown);
   scene.add(cairn.group, tent, fire, smoke, person.root, bundles.group, guests.group, fall.group, moments.points, ...wisps.objs);
   const himmel = buildHimmel(), orte = buildOrte(scene), decke = buildDecke(), stapel = buildStapel();
@@ -190,7 +192,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     weather(dt); light();
     people(dt, time);
     bundles.tick(dt); guests.tick(time); wisps.tick(dt);
-    cairn.tick(dt); stapel.tick(dt); orte.tick(time); himmel.tick(dt, st.sky ? 292 + st.sky.yaw : 292); alive(dt);
+    cairn.tick(dt); stapel.tick(dt); flicken.tick(dt); orte.tick(time); himmel.tick(dt, st.sky ? 292 + st.sky.yaw : 292); alive(dt);
     if (U.uPetOn.value > 0) { let m = 0; for (const p of U.uPet.value) { p.w *= Math.exp(-dt / 5.5); m = Math.max(m, p.w); } if (m < 0.01) U.uPetOn.value = 0; }
     st.eye += (st.eyeTo - st.eye) * Math.min(1, dt * 5);
     const blink = st.eyeTo > 0 && time % 4.6 < 0.16 ? 0.1 : 1;
@@ -226,7 +228,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   onProgress(1);
 
   return {
-    st, COATS, CAMP, VIEWS, ORTE, himmel, orte, decke, stapel, moments, guests, bundles, person,
+    st, COATS, CAMP, VIEWS, ORTE, himmel, orte, decke, stapel, flicken, moments, guests, bundles, person,
     onFrame(fn) { calls.add(fn); return () => calls.delete(fn); },
     view(name) { if (st.view !== name) { st.view = name; st.drag.x = st.drag.y = 0; st.zoom = 1; } },
     sheet(v) { sheetTo = v; },                       // Anteil, den ein Blatt verdeckt
@@ -280,6 +282,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
       if (cairn.n && hit(CAMP.cairn, 34, 0.5)) return { what: 'steine' };
       if (stapel.height && hit(PLATZ, 38, stapel.height / 2)) return { what: 'stapel' };
       if (decke.mesh.visible) { ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, -(y / H) * 2 + 1), cam); if (ray.intersectObject(decke.mesh, false)[0]) return { what: 'decke' }; }
+      if (flicken.mesh.visible) { ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, -(y / H) * 2 + 1), cam); const f = ray.intersectObject(flicken.mesh, false)[0]; if (f) return { what: 'flicken', id: flicken.treffer(f) }; }
       if (hit(CAMP.fire, 40) || hit(CAMP.tent, 60, 1.4)) return { what: 'lager' };
       ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, -(y / H) * 2 + 1), cam);
       if (giant.hit(ray.ray ? ray : ray)) return { what: 'riese' };

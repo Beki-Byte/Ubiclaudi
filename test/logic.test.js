@@ -282,3 +282,33 @@ test('Kleine Schritte: aufräumen, Reihenfolge, Notlagen erkennen', async () => 
   for (const t of ['Zimmer aufräumen', 'Mathe lernen', 'Koffer packen für Moritz', 'Referat über Ritter halten', 'Kritzeleien sortieren', 'Pflanzen umtopfen']) assert.ok(!klingtNachNot(t), t);
   assert.ok(auftrag('Zimmer').includes('<vorhaben>Zimmer</vorhaben>'));
 });
+
+// --- Runde 3: Wie ticke ich? -----------------------------------------------
+test('Karten sind vollständig, jede hat ein Motiv, einen Raum und einen Platz', async () => {
+  const { KARTEN, KARTE, GRUPPEN, MERKE, deuten } = await import('../src/ticks.js');
+  const { readFile } = await import('node:fs/promises');
+  const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8'), rooms = main.match(/const ROOMS = \{([^}]+)\}/)[1].split(',').map((x) => x.split(':')[0].trim());
+  const motive = [...(await readFile(new URL('../src/flicken.js', import.meta.url), 'utf8')).matchAll(/^  (\w+): \['(?:kreis|oval|schild|sechs)'/gm)].map((m) => m[1]);
+  const plaetze = (await readFile(new URL('../src/world/dinge.js', import.meta.url), 'utf8')).match(/const PLAETZE = (\[\[.+\]\]);/)[1];
+  assert.ok(JSON.parse(plaetze).length >= KARTEN.length); assert.equal(new Set(KARTEN.map((k) => k.id)).size, KARTEN.length);
+  for (const k of KARTEN) {
+    assert.ok(GRUPPEN.some(([g]) => g === k.g), k.id); assert.ok(motive.includes(k.id), `Motiv ${k.id}`); assert.ok(rooms.includes(k.zu[0]), `Raum ${k.zu[0]}`);
+    assert.ok(k.was.length === 2 && k.innen.length === 2 && k.hilft.length === 4 && k.gut && k.sagen && k.sicher, k.id);
+    if (k.q) assert.match(k.q[1], /^https:\/\//);
+    assert.ok(!/[–—]/.test(JSON.stringify(k)), `Gedankenstrich in ${k.id}`);
+    assert.ok(MERKE.some(([, w]) => w[k.id] === Math.max(...Object.values(w))), `${k.id} ist über das Antippen nicht erreichbar`);
+  }
+  for (const [t, w] of MERKE) for (const id of Object.keys(w)) assert.ok(KARTE[id], `${t}: ${id}`);
+  MERKE.forEach(([, w], i) => assert.equal(w[deuten([i])[0].id], Math.max(...Object.values(w))));
+  assert.deepEqual(deuten([]), []); assert.ok(deuten(MERKE.map((_, i) => i)).length === 3);
+  assert.equal(deuten([4, 14])[0].id, 'signale');
+});
+test('Die eigene Anleitung nimmt nur, was angekreuzt und erlaubt ist', async () => {
+  const { anleitung, alsText, KARTE } = await import('../src/ticks.js');
+  const d = { hyperfokus: { v: 'ja', h: [1, 9] }, akku: { v: 'mal', n: ' Ich brauche danach Ruhe. ', h: [0] }, maske: { v: 'nein', h: [0] }, eule: { v: 'ja', z: false, h: [0] }, dicht: { h: [1] }, zeichen: 'Ich werde still.' };
+  const a = anleitung(d, { name: 'Kim' });
+  assert.deepEqual(a.karten.map((k) => k.id), ['hyperfokus', 'akku']); assert.equal(a.karten[0].text, KARTE.hyperfokus.sagen); assert.equal(a.karten[1].text, 'Ich brauche danach Ruhe.');
+  assert.deepEqual(a.hilft, [KARTE.hyperfokus.hilft[1], KARTE.akku.hilft[0]]);
+  const t = alsText(a); assert.ok(t.startsWith('So funktioniert Kim') && t.includes('(manchmal)') && t.includes('Ich werde still.') && !t.includes('verstellen') && !t.includes('undefined'));
+  assert.deepEqual(anleitung({}, {}).karten, []);
+});

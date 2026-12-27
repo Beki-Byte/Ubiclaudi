@@ -15,7 +15,7 @@ export const WARUM = [
 export function warum(app) {
   app.world.view('kopf'); app.world.act('sit');
   const s = app.ui.sheet('Warum ist das so?');
-  s.add(h('p', {}, 'Kurze Antworten auf Fragen, die man sich um drei Uhr nachts stellt.'), ...WARUM.map((w) => h('button.gang', { type: 'button', onclick: () => karte(app, w) }, h('b', {}, w.f))));
+  s.add(h('p', {}, 'Kurze Antworten auf Fragen, die man sich um drei Uhr nachts stellt.'), ...WARUM.map((w) => h('button.gang', { type: 'button', onclick: () => karte(app, w) }, h('b', {}, w.f))), btn('Wie ticke ich?', () => app.go('ich')));
 }
 function karte(app, w) {
   const s = app.ui.sheet(w.f, { onClose: () => warum(app) });

@@ -3,6 +3,8 @@ import { G, LIGHT, U, merge, propMaterial, uniforms, mulberry } from './shared.j
 import { sdf, grad, breathW } from './giant.js';
 import { stricken } from '../decke.js';
 import { hoehe } from '../stapel.js';
+import { KARTEN } from '../ticks.js';
+import { bogen, SPALTEN, ZEILEN } from '../flicken.js';
 
 // ---- Die Decke auf seiner Hüfte -------------------------------------------
 export function buildDecke() {
@@ -42,6 +44,46 @@ export function buildDecke() {
       for (const a of ['position', 'normal', 'uv', 'aW']) g.attributes[a].needsUpdate = true;
       mitte.set(x0 - L / 2, 6.4, 4);
     },
+  };
+}
+
+// ---- Aufnäher am Zelt ------------------------------------------------------
+// Plätze am Zelt: Dach [Winkel, Höhe], Wand [Winkel]. Was man vom Lager aus gut sieht, kommt zuerst.
+const PLAETZE = [[-0.12, 0.28], [0.05], [0.3, 0.28], [-0.54, 0.28], [0.72, 0.28], [0.86], [-0.96, 0.28], [0.09, 0.62], [-0.42, 0.62], [0.6, 0.62], [1.14, 0.28], [-0.86], [-0.93, 0.62], [1.13], [1.11, 0.62], [-1.38, 0.28], [-1.13], [1.4], [1.56, 0.28]];
+export function buildFlicken() {
+  const g = new THREE.Group(); let tex = null; const uTex = { value: null }, uNeu = { value: new THREE.Vector2(-1, 0) };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: uniforms({ uTex, uNeu }), side: THREE.DoubleSide,
+    vertexShader: 'attribute float aI; varying float vI; varying vec2 vU; varying vec3 vN, vP; void main(){ vU = uv; vI = aI; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `${LIGHT} uniform sampler2D uTex; uniform vec2 uNeu; varying float vI; varying vec2 vU; varying vec3 vN, vP; void main(){ vec4 t = texture2D(uTex, vU); if (t.a < .5) discard; vec3 a = t.rgb / max(t.a, .01); vec3 n = normalize(vN); vec3 c = lit(a, n, vP, 1., 1.); if (abs(vI - uNeu.x) < .5) c = mix(c, a * 1.35 + .06, uNeu.y); gl_FragColor = vec4(fogged(c, vP), 1.); }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat); mesh.frustumCulled = false; mesh.visible = false; g.add(mesh);
+  let ids = [], sig = '';
+  const punkt = (i) => { // Mittelpunkt, Winkel, Neigung
+    const [a, t] = PLAETZE[i]; if (t === undefined) return { a, y: 0.925, r: 2.35, wand: true, s: 0.6 };
+    return { a, y: 1.68 + t * 1.2, r: 2.5 - t * 2, s: t > 0.5 ? 0.62 : 0.74 };
+  };
+  return {
+    group: g, mesh, get ids() { return ids; },
+    set(list, neu) {
+      const s = list.join(); if (neu) uNeu.value.set(list.indexOf(neu), 1); if (s === sig) return; sig = s; ids = list.slice(0, PLAETZE.length); mesh.visible = ids.length > 0; if (!ids.length) return;
+      if (!tex) { tex = new THREE.CanvasTexture(bogen()); tex.anisotropy = 4; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.premultiplyAlpha = true; uTex.value = tex; }
+      const pos = [], nor = [], uv = [], nr = [], idx = [], N = 6;
+      ids.forEach((id, i) => {
+        const p = punkt(i), k = KARTEN.findIndex((q) => q.id === id), c = k % SPALTEN, z = Math.floor(k / SPALTEN), base = pos.length / 3;
+        for (let v = 0; v <= N; v++) for (let u = 0; u <= N; u++) {
+          const du = u / N - 0.5, dv = 0.5 - v / N, up = dv * p.s; let y, r, n;
+          if (p.wand) { y = p.y + up; r = 2.35 - (y / 1.7) * 0.1 + 0.02; } else { const L = Math.hypot(2, 1.2); y = p.y + (up * 1.2) / L; r = p.r - (up * 2) / L; }
+          const a = p.a + (du * p.s) / (p.wand ? 2.35 : p.r); n = p.wand ? [Math.sin(a), 0.05, Math.cos(a)] : [Math.sin(a) * 0.515, 0.857, Math.cos(a) * 0.515];
+          const o = 0.03; pos.push(Math.sin(a) * r + n[0] * o, y + n[1] * o, Math.cos(a) * r + n[2] * o); nor.push(...n); uv.push((c + u / N) / SPALTEN, (z + v / N) / ZEILEN); nr.push(i);
+          if (u < N && v < N) { const b = base + v * (N + 1) + u; idx.push(b, b + N + 1, b + 1, b + 1, b + N + 1, b + N + 2); }
+        }
+      });
+      const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G2.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G2.setAttribute('aI', new THREE.Float32BufferAttribute(nr, 1)); G2.setIndex(idx);
+      mesh.geometry.dispose(); mesh.geometry = G2;
+    },
+    treffer: (h) => ids[Math.round(mesh.geometry.attributes.aI.getX(h.face.a))],
+    tick(dt) { uNeu.value.y *= Math.exp(-dt * 0.55); },
   };
 }
 

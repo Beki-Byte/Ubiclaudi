@@ -149,6 +149,31 @@ a{color:var(--ocker)}
 .zitat.schritt{font-size:23px;line-height:1.35;font-weight:600;background:var(--pelz3)}
 .buehne input[type=text]{max-width:320px}
 
+.flicken{display:block;flex:none;filter:drop-shadow(0 2px 2px rgb(15 8 4/.45))}
+.flicken.lose{opacity:.62;filter:saturate(.35)}
+.kopfkarte .flicken{rotate:-3deg;transition:rotate .3s}
+.kopfkarte .flicken.lose{opacity:.9;filter:saturate(.7);rotate:9deg}
+.gang.karte b{color:var(--wolle)}
+.gang.karte{display:flex;align-items:center;gap:14px;padding-left:12px}
+.gang.karte .t{flex:1;display:block}
+.gang.karte .marke{display:block;width:fit-content;margin-top:5px;padding:1px 10px;border-radius:11px;background:var(--pelz3);color:var(--wolle);font-size:14px;font-weight:600}
+.kopfkarte{display:flex;align-items:center;gap:16px}
+.kopfkarte>div:last-child{flex:1}
+.kopfkarte .gross{flex:1;font-size:20px;font-weight:600;line-height:1.35}
+.tipps{display:grid;gap:8px}
+.tipp{display:flex;align-items:center;gap:13px;min-height:48px;padding:9px 16px 9px 12px;border-radius:20px 24px 21px 23px;background:var(--pelz2);text-align:left}
+.tipp:hover{background:var(--pelz3)}
+.tipp i{flex:none;width:24px;height:24px;border-radius:8px;border:2.500px solid var(--leise);display:grid;place-items:center}
+.tipp[aria-pressed=true] i{background:var(--salbei);border-color:var(--salbei)}
+.tipp[aria-pressed=true] i::after{content:"";width:11px;height:6px;margin-top:-3px;border:solid var(--tinte);border-width:0 0 3px 3px;rotate:-45deg}
+.vorschau{display:grid;gap:18px;padding:18px 16px;border-radius:20px 24px 22px 18px;border:2px dashed var(--ocker2);background:rgb(20 14 11/.45)}
+.vorschau h3{margin:0;font-size:25px;overflow-wrap:anywhere}
+.vorschau .kopfkarte{align-items:flex-start}
+.punkte{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
+.seine{margin:0;display:grid;gap:14px}
+.seine dt{font:400 20px/1.2 Titel,sans-serif;color:var(--ocker)}
+.seine dd{margin:3px 0 0}
+
 /* Rückblick */
 .monat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .monat small{text-align:center;color:var(--leise);font-size:14px}

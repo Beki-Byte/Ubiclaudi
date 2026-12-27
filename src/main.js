@@ -26,6 +26,8 @@ import { kleiner } from './rooms/kleiner.js';
 import { tee } from './rooms/tee.js';
 import { warum } from './rooms/warum.js';
 import { alles, RUNDEN } from './rooms/alles.js';
+import { ich } from './rooms/ich.js';
+import { kenne } from './ticks.js';
 import { reihen } from './decke.js';
 import { nacht } from './sterne.js';
 
@@ -35,7 +37,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -99,7 +101,8 @@ const app = {
   applyOrt() { world.ort(app.pref('ort', 'steppe')); },
   applyBilder() { world.himmel.own(store.all('bild').map((b) => ({ id: b.id, l: linien(b.d) }))); },
   applyTurm() { if (room !== 'stapeln') world.stapel.set(app.pref('turm', null) || []); },
-  applyNeu() { app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); },
+  applyFlicken(neu) { const d = store.one('ticke') || {}; world.flicken.set([...kenne(d), ...kenne(d, 'mal')].map((k) => k.id), neu); },
+  applyNeu() { app.applyFlicken(); app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); },
   applyAll() { app.applyNeu(); app.applyWeather(); app.applyMoments(); app.applyBundles(); app.applyStones(); app.applyGuests(); app.setCoat(store.one('ich')?.mantel || 'rost', false); world.dream(dreamWaits()); },
   setCoat(k, keep = true) { world.person.setCoat(world.COATS[k] || world.COATS.rost); if (keep) store.setOne('ich', { mantel: k }); },
 
@@ -134,6 +137,7 @@ function hinweis() {
   const hr = new Date().getHours();
   if (hr >= 5 && hr < 12 && store.all('sleep').length && !store.all('sleep').some((s) => dayKey(s.d.t) === dayKey())) return ['Wie war die Nacht?', 'Eintragen', () => app.go('morgen')];
   if (dreamWaits() && store.all('visit').length > 1) return ['Über seinem Kopf hängt noch ein Traum.', 'Anschauen', () => app.go('traum')];
+  if (!app.pref('heft', 0)) return ['Er hat dir ein Heft ans Zelt gelegt.', 'Aufschlagen', () => app.go('ich')];
   const ev = nacht(), nachts = world.daylight() < 0.3;
   if (nachts && !world.flach && app.pref('sah', '') !== dayKey()) {
     const f = () => { app.setPref('sah', dayKey()); app.go('sterne'); };
@@ -199,6 +203,7 @@ function tap(x, y) {
   else if (p.what === 'steine') app.go('raus');
   else if (p.what === 'lager') app.go('lager');
   else if (p.what === 'decke') app.go('decke');
+  else if (p.what === 'flicken') app.go('ich', p.id);
   else if (p.what === 'stapel') app.go('stapeln');
   else {
     clearTimeout(petT); pets++; petT = setTimeout(() => { pets = 0; world.eye(0); }, 2600);
@@ -242,7 +247,7 @@ function besuch() {
 }
 
 function schloss() {
-  leave(); room = 'schloss'; back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0);
+  leave(); room = 'schloss'; back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0); world.flicken.set([]); world.decke.set([]); world.himmel.own([]);
   const i = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Schlosswort', placeholder: 'Dein Schlosswort' });
   const msg = h('p', { role: 'alert' });
   const ok = btn('Aufschließen', async () => { ok.disabled = true; ok.textContent = 'Moment …'; const r = await store.unlock(i.value); ok.disabled = false; ok.textContent = 'Aufschließen'; if (!r) { msg.textContent = 'Das war es nicht. Versuch es noch einmal.'; i.select(); } }, 'haupt', { style: { 'align-self': 'flex-start' } });
@@ -268,7 +273,7 @@ function fallbackWorld() {
   requestAnimationFrame(loop);
   const no = () => {};
   const dinge = { set: no, hold: no, move: no, drop: no, fall: no, wobble: no, onLand: no }, him = { own: no, lines: no, chosen: no, shoot: no, dirs: [], names: [] };
-  return { flach: true, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
+  return { flach: true, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
 }
 
 (async () => {

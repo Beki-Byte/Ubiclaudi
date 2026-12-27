@@ -2,6 +2,7 @@ import { h, btn } from '../ui.js';
 import { offeneSchritte } from './kleiner.js';
 
 const GRUPPEN = [
+  ['Für dich selbst', [['ich', 'Wie ticke ich?', 'Hyperfokus, hochsensibel, leerer Akku: kurz erklärt.']]],
   ['Wenn der Kopf voll ist', [['abgeben', 'Etwas abgeben', 'Er trägt es, bis du Zeit dafür hast.'], ['sortieren', 'Gedanken sortieren', 'Vier Fragen, dann ein Satz, der auch stimmt.'], ['kleiner', 'Kleiner machen', 'Aus einem Brocken werden Krümel.'], ['warum', 'Warum ist das so?', 'Kurze Antworten über Herzklopfen, Nächte und Aufschieben.']]],
   ['Für die Hände', [['stapeln', 'Steine stapeln', 'Einer auf den anderen. Fallen ist erlaubt.', 1], ['zupfen', 'Saiten zupfen', 'Neun Saiten, keine falschen Töne.'], ['kraulen', 'Kraulen', 'Langsam durchs Fell.', 1], ['tee', 'Tee', 'Ein paar Minuten, die nur aus Warten bestehen.']]],
   ['Für die Augen', [['sterne', 'Sterne', 'Der echte Himmel von heute, mit Platz für eigene Bilder.', 1], ['decke', 'Seine Decke', 'Aus jedem Tag wird eine Reihe.'], ['orte', 'Umziehen', 'Wald, Meer, Berge oder Steppe.', 1], ['augen', 'Augen ausruhen', 'Zwanzig Sekunden in die Ferne.']]],
