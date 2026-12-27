@@ -7,21 +7,22 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const LOW = [109, 157, 192], MID = [138, 128, 120], HIGH = [227, 173, 79];
 export const tone = (x) => `rgb(${(x < 0 ? mix(MID, LOW, Math.min(1, -x * 1.2)) : mix(MID, HIGH, Math.min(1, x * 1.2))).join(' ')})`;
 
-export function rueckblick(app) {
+export function rueckblick(app, tag) {
   const { world, store, ui } = app;
   world.view('heim'); world.act('sit');
   const map = days(store);
-  let cur = new Date(); cur.setDate(1);
+  const heute = dayKey(), offen = /^\d{4}-\d\d-\d\d$/.test(tag || '') && tag <= heute ? tag : null;
+  let cur = offen ? new Date(`${offen}T12:00`) : new Date(); cur.setDate(1);
   const s = ui.sheet('Rückblick', { big: true });
-  const cal = h('div'), detail = h('div', { 'aria-live': 'polite' });
+  const cal = h('div'), detail = h('div.tagtext', { 'aria-live': 'polite' });
   const draw = () => {
     const y = cur.getFullYear(), m = cur.getMonth(), n = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1).getDay() + 6) % 7, now = new Date();
     const cells = Array.from({ length: lead }, () => h('div.tag.leer'));
     for (let d = 1; d <= n; d++) {
-      const k = dayKey(new Date(y, m, d, 12).getTime()), e = map.get(k);
-      if (!e || (e.x === undefined && !e.moments && !e.needs.size && !e.sleep && !e.tools.size)) { cells.push(h('div.tag', {}, String(d))); continue; }
+      const k = dayKey(new Date(y, m, d, 12).getTime()), e = map.get(k) || {};
+      if (k > heute) { cells.push(h('div.tag.kommt', {}, String(d))); continue; }
       const has = e.x !== undefined;
-      cells.push(h(`button.tag${has ? '.hat' : ''}`, { type: 'button', 'aria-pressed': 'false', style: has ? { background: tone(e.x) } : {}, 'aria-label': `${dateText(new Date(y, m, d))}${has ? `, ${weatherName(e.x, e.y)}` : ''}${e.moments ? ', mit Lichtblick' : ''}`, title: `${d}. ${has ? weatherName(e.x, e.y) : ''}`, onclick: (ev) => { for (const b of cal.querySelectorAll('.tag[aria-pressed=true]')) b.setAttribute('aria-pressed', 'false'); ev.currentTarget.setAttribute('aria-pressed', 'true'); tagZeigen(app, detail, k); } }, has ? icon(weatherIcon(e.x, e.y)) : String(d), e.moments ? h('em') : null));
+      cells.push(h(`button.tag${has ? '.hat' : ''}`, { type: 'button', 'data-tag': k, 'aria-pressed': 'false', style: has ? { background: tone(e.x) } : {}, 'aria-label': `${dateText(new Date(y, m, d))}${has ? `, ${weatherName(e.x, e.y)}` : ''}${e.moments ? ', mit Lichtblick' : ''}`, title: `${d}. ${has ? weatherName(e.x, e.y) : ''}`, onclick: (ev) => { for (const b of cal.querySelectorAll('.tag[aria-pressed=true]')) b.setAttribute('aria-pressed', 'false'); ev.currentTarget.setAttribute('aria-pressed', 'true'); tagZeigen(app, detail, k); } }, has ? icon(weatherIcon(e.x, e.y)) : String(d), e.moments ? h('em') : null));
     }
     const go = (d) => { cur = new Date(y, m + d, 1); detail.replaceChildren(); draw(); };
     cal.replaceChildren(h('div.reihe', { style: { 'justify-content': 'space-between', 'margin-bottom': '10px' } }, btn('Früher', () => go(-1), 'mini'), h('b', {}, dateText(cur, { month: 'long', year: 'numeric' })), btn('Später', () => go(1), 'mini', { disabled: y === now.getFullYear() && m === now.getMonth(), style: y === now.getFullYear() && m === now.getMonth() ? { visibility: 'hidden' } : {} })),
@@ -29,6 +30,7 @@ export function rueckblick(app) {
   };
   draw();
   s.add(cal, h('div.skala', {}, 'schwer', h('i'), 'leicht'), h('p.leise.klein', {}, 'Punkt: Lichtblick. Tipp auf einen Tag.'), detail);
+  if (offen) cal.querySelector(`[data-tag="${offen}"]`)?.click();
   if (![...map.values()].some((d) => d.x !== undefined)) s.add(h('p', {}, 'Noch leer. Wenn du oben auf das Wetter tippst, füllt sich hier nach und nach ein Monat.'));
 
   const nights = store.all('sleep').slice(-14);
@@ -50,14 +52,16 @@ export function rueckblick(app) {
 function tagZeigen(app, box, k) {
   const { store } = app, on = (kind) => store.all(kind).filter((i) => dayKey(i.d.t) === k);
   const li = [];
-  for (const m of on('mood')) li.push([m, h('li', {}, h('b', {}, `${timeText(m.d.t)} ${weatherName(m.d.x, m.d.y)}`), m.d.words?.length ? h('p', {}, m.d.words.join(', ')) : null, m.d.note ? h('p.leise', { style: { 'white-space': 'pre-wrap', 'overflow-wrap': 'anywhere' } }, m.d.note) : null, app.confirmBtn('Löschen', 'Wirklich löschen', () => { store.remove(m.id); rueckblick(app); }, 'mini'))]);
+  for (const m of on('mood')) li.push([m, h('li', {}, h('b', {}, `${m.d.nach ? 'Nachgetragen:' : timeText(m.d.t)} ${weatherName(m.d.x, m.d.y)}`), m.d.words?.length ? h('p', {}, m.d.words.join(', ')) : null, m.d.note ? h('p.leise', { style: { 'white-space': 'pre-wrap', 'overflow-wrap': 'anywhere' } }, m.d.note) : null, app.confirmBtn('Löschen', 'Wirklich löschen', () => { store.remove(m.id); rueckblick(app, k); }, 'mini'))]);
   for (const m of on('moment')) li.push([m, h('li', {}, h('b', {}, 'Lichtblick'), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text))]);
   for (const m of on('gedanke')) li.push([m, h('li', {}, h('b', {}, 'Sortiert'), h('p.leise', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.satz))]);
   for (const m of on('schritte')) li.push([m, h('li', {}, h('b', {}, 'Kleiner gemacht'), h('p', { style: { 'overflow-wrap': 'anywhere' } }, m.d.text), h('p.leise', {}, `${m.d.steps.filter((x) => x.done).length} von ${m.d.steps.length} Schritten`))]);
   for (const m of on('bild')) li.push([m, h('li', {}, `Sternbild: ${m.d.name}`)]);
   li.sort((a, b) => a[0].d.t - b[0].d.t);
-  const sl = on('sleep')[0], needs = [...new Set(on('need').map((n) => n.d.need))], tools = [...new Set(on('use').map((u) => TOOLS[u.d.tool]).filter(Boolean))];
-  box.replaceChildren(h('h3', {}, dateText(new Date(`${k}T12:00`))), h('ul.liste', {}, li.map((x) => x[1]), sl ? h('li', {}, `Nacht: ${sl.d.bed} bis ${sl.d.wake}`) : null, needs.length ? h('li', {}, needs.map((n) => NEEDS.find((x) => x.id === n)?.name).filter(Boolean).join(', ')) : null, tools.length ? h('li', {}, `Gemacht: ${tools.join(', ')}`) : null));
+  const sl = on('sleep')[0], needs = [...new Set(on('need').map((n) => NEEDS.find((x) => x.id === n.d.need)?.name).filter(Boolean))], tools = [...new Set(on('use').map((u) => TOOLS[u.d.tool]).filter(Boolean))];
+  const zeilen = [...li.map((x) => x[1]), sl ? h('li', {}, `Nacht: ${sl.d.bed} bis ${sl.d.wake}`) : null, needs.length ? h('li', {}, needs.join(', ')) : null, tools.length ? h('li', {}, `Gemacht: ${tools.join(', ')}`) : null].filter(Boolean);
+  box.replaceChildren(h('h3', {}, dateText(new Date(`${k}T12:00`))), zeilen.length ? h('ul.liste', {}, zeilen) : h('p', {}, 'Hier steht nichts. Das ist auch in Ordnung.'));
+  if (!on('mood').length) box.append(k === dayKey() ? btn('Eintragen, wie es dir geht', () => app.go('wetter')) : btn('Nachtragen, wie es dir ging', () => app.go('wetter', k)));
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 

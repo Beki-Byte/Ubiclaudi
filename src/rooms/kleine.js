@@ -7,13 +7,15 @@ import { HUES } from '../world/air.js';
 const DAY = 86_400_000;
 
 // --- Wie ist das Wetter in dir? -------------------------------------------
-export function wetter(app) {
+// tag (JJJJ-MM-TT): für einen vergangenen Tag nachtragen, danach zurück in den Rückblick
+export function wetter(app, tag) {
   const { world, store, ui } = app;
   world.view('heim'); world.act('sit');
+  const nach = /^\d{4}-\d\d-\d\d$/.test(tag || '') && tag < dayKey() ? new Date(`${tag}T12:00`) : null;
   const last = store.all('mood').at(-1);
-  let { x, y } = last && Date.now() - last.d.t < 6 * 3600e3 ? last.d : { x: 0.1, y: 0 };
+  let { x, y } = !nach && last && Date.now() - last.d.t < 6 * 3600e3 ? last.d : { x: 0.1, y: 0 };
   const words = new Set();
-  const s = ui.sheet('Wie ist das Wetter in dir?', { onClose: () => { app.applyWeather(); app.home(); } });
+  const s = ui.sheet(nach ? `Wie war der ${dateText(nach, { day: 'numeric', month: 'long' })}?` : 'Wie ist das Wetter in dir?', { onClose: () => { app.applyWeather(); if (nach) app.go('rueckblick', tag); else app.home(); } });
   const name = h('h3', { 'aria-live': 'polite', style: { 'margin-top': '0' } });
   const dot = h('div.punkt');
   const pad = h('div.wetterfeld', { tabIndex: 0, role: 'application', 'aria-label': 'Wetterfeld. Pfeiltasten: links schwer, rechts leicht, oben viel Kraft, unten wenig Kraft.' }, h('span.o', {}, 'viel Strom'), h('span.u', {}, 'wenig Strom'), h('span.l', {}, 'schwer'), h('span.r', {}, 'leicht'), dot);
@@ -30,8 +32,8 @@ export function wetter(app) {
   pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
   pad.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[e.key]; if (!d) return; e.preventDefault(); x = Math.max(-1, Math.min(1, x + d[0])); y = Math.max(-1, Math.min(1, y + d[1])); draw(); });
   const note = h('textarea', { id: 'wetter-notiz', placeholder: 'Magst du etwas dazu schreiben?', 'aria-label': 'Notiz', style: { 'min-height': '76px' } });
-  s.add(name, pad, h('p.leise', {}, 'Schieb den Punkt. Der Himmel über ihm zieht mit. Ihn stört kein Wetter.'), chips, note,
-    btn('So ist es', () => { store.add('mood', { x: +x.toFixed(2), y: +y.toFixed(2), words: [...words], note: note.value.trim() }); app.sound.hum(); app.applyWeather(); vorschlag(app, x, y); }, 'haupt'));
+  s.add(name, pad, h('p.leise', {}, nach ? 'Schieb den Punkt. Ungefähr reicht.' : 'Schieb den Punkt. Der Himmel über ihm zieht mit. Ihn stört kein Wetter.'), chips, note,
+    btn(nach ? 'So war es' : 'So ist es', () => { store.add('mood', { x: +x.toFixed(2), y: +y.toFixed(2), words: [...words], note: note.value.trim(), ...(nach ? { t: nach.getTime(), nach: true } : {}) }); app.sound.hum(); app.applyWeather(); if (nach) app.go('rueckblick', tag); else vorschlag(app, x, y); }, 'haupt'));
   draw();
 }
 

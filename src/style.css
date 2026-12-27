@@ -182,7 +182,12 @@ button.tag:hover{filter:brightness(1.12)}
 .tag svg{width:58%;height:58%}
 .tag.hat{color:var(--tinte)}
 .tag[aria-pressed=true]{outline:3px solid var(--wolle);outline-offset:1px}
-.tag.leer{background:none}
+.tagtext{display:grid;gap:12px;justify-items:start}
+.tagtext:empty{display:none}
+.tagtext>ul{width:100%}
+.tagtext .liste .mini{margin-top:8px}
+.tag.leer,.tag.kommt{background:none}
+.tag.kommt{opacity:.45}
 .tag em{position:absolute;right:5px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--tinte)}
 .skala{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--leise)}
 .skala i{height:10px;flex:1;border-radius:5px;background:linear-gradient(90deg,#6d9dc0,#8a8078,#e3ad4f)}

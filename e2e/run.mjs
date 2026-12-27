@@ -129,7 +129,7 @@ const flows = {
     await onboard(p); await seed(p);
     await p.evaluate(() => __app.go('lager')); await p.shot('40-lager'); await p.getByRole('switch').first().click(); await p.tap('Fertig'); await p.home();
     await p.evaluate(() => __app.go('traum')); await p.shot('41-traum'); await p.tap('Weiterschlafen lassen'); await p.home();
-    await p.getByRole('button', { name: 'Rückblick' }).click(); await p.shot('42-rueckblick'); await p.locator('button.tag').last().click(); await p.locator('.inhalt').evaluate((e) => { e.scrollTop = 420; }); await p.waitForTimeout(500); await p.shot('43-rueckblick-2'); await p.locator('.inhalt').evaluate((e) => { e.scrollTop = 1100; }); await p.shot('44-rueckblick-3');
+    await p.getByRole('button', { name: 'Rückblick' }).click(); await p.shot('42-rueckblick'); await p.locator('button.tag.hat').last().click(); await p.locator('.inhalt').evaluate((e) => { e.scrollTop = 420; }); await p.waitForTimeout(500); await p.shot('43-rueckblick-2'); await p.locator('.inhalt').evaluate((e) => { e.scrollTop = 1100; }); await p.shot('44-rueckblick-3');
     await p.getByLabel('In deinen Texten suchen').fill('kakao'); assert.ok(await p.locator('ul.liste li', { hasText: 'Kakao' }).count() > 2); await p.getByLabel('Schließen').click(); await p.home();
     await p.evaluate(() => __app.go('klang')); await p.shot('45-klang'); await p.getByLabel('Schließen').click(); await p.home();
     await p.waitForTimeout(3000);
@@ -179,6 +179,21 @@ const flows = {
     assert.ok(punkte.length >= 2, `Sterne sichtbar: ${punkte.length}`); for (const [, x, y] of punkte) { await p.mouse.click(x, y); await p.waitForTimeout(200); }
     await p.shot('103-malen'); await p.tap('Fertig'); await p.getByLabel('Name des Sternbilds').fill('Der Löffel'); await p.shot('104-taufe'); await p.tap('So heißt es'); await p.getByText('Dein eigenes Sternbild').waitFor(); await p.waitForTimeout(2500); await p.shot('105-eigenes');
     assert.equal(await p.evaluate(() => __app.store.all('bild')[0].d.l.length), punkte.length - 1); await p.tap('Genug'); await p.home(); assert.equal(await p.evaluate(() => __app.world.st.sky), null);
+  },
+  async nachtragen() {
+    // Feste Uhr: der 20. eines Monats, damit es leere, volle und kommende Tage gibt
+    const p = await open('nach', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await p.clock.setFixedTime(new Date('2026-11-20T15:00')); await onboard(p);
+    const tag = (d) => p.locator(`[data-tag="2026-11-${d}"]`);
+    await p.evaluate(() => __app.go('rueckblick')); assert.equal(await p.locator('button.tag').count(), 20); assert.equal(await p.locator('.tag.kommt').count(), 10); await p.shot('150-leer');
+    await tag('18').tap(); await p.getByText('Hier steht nichts.').waitFor(); assert.equal(await tag('18').getAttribute('aria-pressed'), 'true'); await p.waitForTimeout(600); await p.shot('151-tag');
+    await p.tap('Nachtragen, wie es dir ging'); await p.getByRole('heading', { name: 'Wie war der 18. November?' }).waitFor(); await p.shot('152-nachtragen');
+    await p.getByLabel('Schließen').click(); await p.getByText('Hier steht nichts.').waitFor(); await p.tap('Nachtragen, wie es dir ging');
+    const r = await p.locator('.wetterfeld').boundingBox(); await p.touchscreen.tap(r.x + r.width * 0.85, r.y + r.height * 0.7); await p.getByLabel('Notiz').fill('Langer Spaziergang.'); await p.tap('So war es');
+    await p.getByText('Langer Spaziergang.').waitFor(); await p.getByText(/^Nachgetragen:/).waitFor(); assert.ok((await tag('18').getAttribute('class')).includes('hat')); assert.equal(await p.getByText('Nachtragen, wie es dir ging').count(), 0); await p.waitForTimeout(600); await p.shot('153-fertig');
+    const m = await p.evaluate(() => __app.store.all('mood').map((i) => [new Date(i.d.t).getDate(), i.d.nach, i.d.x > 0.5])); assert.deepEqual(m, [[18, true, true]]);
+    await tag('20').tap(); await p.tap('Eintragen, wie es dir geht'); await p.getByRole('heading', { name: 'Wie ist das Wetter in dir?' }).waitFor(); await p.getByLabel('Schließen').click();
+    await p.evaluate(() => __app.go('rueckblick')); await p.tap('Früher'); assert.equal(await p.locator('button.tag').count(), 31); await p.locator('[data-tag="2026-10-05"]').tap(); await p.tap('Nachtragen, wie es dir ging'); await p.tap('So war es'); await p.getByText('Oktober 2026').first().waitFor();
+    await p.tap('Löschen'); await p.tap('Wirklich löschen'); await p.getByText('Hier steht nichts.').waitFor(); await p.getByText('Oktober 2026').first().waitFor(); await p.tap('Später'); await tag('18').tap(); await p.getByText('Langer Spaziergang.').waitFor();
   },
   async ich() {
     const p = await open('ich', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
