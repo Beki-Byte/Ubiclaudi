@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { U, LIGHT, uniforms, mulberry, srgb } from './shared.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+export const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 
 // Kopf: Mitte und Blickrichtung
 const HC = [-9.6, 2.9, 5.6];
@@ -31,7 +31,7 @@ const PARTS = [
   { c: [[3.6, 1.15, 10.2], [-0.8, 0.95, 10.1], 1.5, 0.6], flow: [-1, 0.05, 0], reg: 'tip', fur: 1.2 },
 ];
 
-function partDist(p, a) {
+export function partDist(p, a) {
   if (a.e) {
     const [c, r] = a.e;
     const qx = (p[0] - c[0]) / r[0], qy = (p[1] - c[1]) / r[1], qz = (p[2] - c[2]) / r[2];
@@ -66,8 +66,8 @@ export function toSurface(from, dir) {
 }
 
 // Oberflächennetz (naive surface nets)
-function skin(step) {
-  const lo = [-17, -0.6, -8.5], hi = [17, 10.5, 13.5];
+const skin = (step) => netz(sdf, [-17, -0.6, -8.5], [17, 10.5, 13.5], step);
+export function netz(sdf, lo, hi, step) {
   const n = lo.map((l, i) => Math.ceil((hi[i] - l) / step) + 1);
   const f = new Float32Array(n[0] * n[1] * n[2]);
   const id = (x, y, z) => x + n[0] * (y + n[1] * z);
@@ -101,8 +101,8 @@ function skin(step) {
   return { pos, idx };
 }
 
-const COL = Object.fromEntries(Object.entries({ back: '#8a5f42', side: '#c8935a', pale: '#f4e2bd', dark: '#4c3a30', ear: '#9c6a4a' }).map(([k, h]) => [k, srgb(h)]));
-const vnoise = (x, y, z) => Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.3) * Math.cos(z * 0.8 + Math.sin(y * 0.9)) * 0.5 + Math.sin(x * 2.3 + z * 1.9 + y) * 0.22;
+export const COL = Object.fromEntries(Object.entries({ back: '#8a5f42', side: '#c8935a', pale: '#f4e2bd', dark: '#4c3a30', ear: '#9c6a4a' }).map(([k, h]) => [k, srgb(h)]));
+export const vnoise = (x, y, z) => Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.3) * Math.cos(z * 0.8 + Math.sin(y * 0.9)) * 0.5 + Math.sin(x * 2.3 + z * 1.9 + y) * 0.22;
 
 // Welche Farbe, Haarlänge, Strichrichtung hat das Fell hier?
 function coat(p, n) {

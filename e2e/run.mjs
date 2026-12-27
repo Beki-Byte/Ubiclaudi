@@ -11,13 +11,14 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const problems = [];
 const only = process.env.NUR;
 
-async function open(name, opts) {
+async function open(name, { flach, ...opts }) {
   const c = await b.newContext({ locale: 'de-DE', timezoneId: 'Europe/Berlin', deviceScaleFactor: 1, ...opts });
   const p = await c.newPage();
+  if (flach) await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
   // Ohne Grafikkarte ist jedes Bild teuer: im Test nur etwa 11 Bilder pro Sekunde
   await p.addInitScript(() => { globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 90); globalThis.cancelAnimationFrame = clearTimeout; });
   p.setDefaultTimeout(45000);
-  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|swiftshader|Automatic fallback|ERR_FILE_NOT_FOUND|manifest/i.test(m.text())) problems.push(`${name}: ${m.text().slice(0, 300)}`); });
+  const still = !!flach; p.on('console', (m) => { if (still && /WebGL context/.test(m.text())) return; if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|swiftshader|Automatic fallback|ERR_FILE_NOT_FOUND|manifest/i.test(m.text())) problems.push(`${name}: ${m.text().slice(0, 300)}`); });
   p.on('console', (m) => /Context (Lost|Restored)/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
   p.on('pageerror', (e) => problems.push(`${name}: ${e.stack.slice(0, 400)}`));
   await p.goto(opts.seite || url);
@@ -242,6 +243,34 @@ const flows = {
     await p.tap('Eigene Laterne'); await p.getByLabel('Satz für die Laterne').fill('Ich will sterben'); await p.tap('Soll weg'); await p.tap('Menschen erreichen'); await p.getByText('116 111').waitFor(); await p.getByLabel('Schließen').click(); await p.home(); await p.waitForTimeout(800); await p.shot('195-zurueck'); await p.tap('Noch mehr'); await p.getByRole('button', { name: /^Laternen/ }).click(); await p.getByText('Da oben ist noch dein Platz.').waitFor(); await p.tap('Runterklettern'); await p.home();
     await p.setViewportSize({ width: 1194, height: 834 }); await p.evaluate(() => __app.go('laternen')); await p.waitForTimeout(7000); await p.shot('196-quer');
   },
+  async reise1() {
+    const p = await open('reise1', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await onboard(p);
+    await p.evaluate(() => { __app.setPref('laterne', 1); __app.home(); }); await p.getByText('Der Boden wackelt.').waitFor(); await p.tap('Nachsehen'); await p.getByText('Er steht auf.').waitFor(); await p.waitForTimeout(2500); await p.shot('200-steht'); await p.getByText('Wohin?').waitFor(); await p.shot('201-wohin');
+    await p.tap('Zum Meer'); await p.waitForTimeout(6000); await p.shot('202-ritt'); await p.tap('Anders schauen'); await p.waitForTimeout(4000); await p.shot('203-seite'); await p.tap('Schneller'); await p.tap('Anhalten'); await p.tap('Weiter'); const dl = p.waitForEvent('download'); await p.tap('Foto'); assert.equal((await dl).suggestedFilename(), 'unterwegs.png');
+    await p.evaluate(() => { const R = __app.world.reise.da; for (let i = 0; i < 4000 && R.weg < R.laenge() - 180; i++) R.tick(0.1, 0); for (let i = 0; i < 2000; i++) R.tick(0.1, 0); }); await p.getByText('Das Meer.').waitFor(); await p.waitForTimeout(2500); await p.shot('204-meer'); await p.tap('Was hat er da?'); await p.shot('205-fund'); assert.equal(await p.evaluate(() => __app.store.all('fund').length), 1);
+    await p.tap('Alle Fundstücke'); await p.getByRole('heading', { name: 'Fundstücke' }).waitFor(); await p.shot('206-funde'); assert.equal(await p.evaluate(() => __app.world.st.reise), false); await p.getByLabel('Schließen').click(); await p.home(); await p.waitForTimeout(1200); await p.shot('207-daheim'); await p.tap('Noch mehr'); await p.getByRole('button', { name: /^Losreiten/ }).click(); await p.getByText('Wohin?').waitFor(); await p.tap('Absteigen'); await p.home();
+  },
+  async reise2() {
+    const p = await open('reise2', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await onboard(p);
+    await p.evaluate(() => __app.go('reise', 'stadt')); await p.getByText('Was magst du ausprobieren?').waitFor(); await p.waitForTimeout(2500); await p.shot('210-stadt');
+    await p.tap('Bus fahren'); await p.waitForTimeout(2500); await p.shot('211-bus'); await p.tap('Anfangen'); await p.shot('212-bus'); await p.tap('Hingehen'); await p.tap('Weiter'); await p.waitForTimeout(3000); await p.tap('Kopfhörer rein'); await p.shot('213-bus'); await p.tap('Weiter'); await p.waitForTimeout(6000); await p.shot('214-bus'); await p.tap('Langsam ausatmen'); await p.tap('Kurz atmen'); await p.getByText('Er atmet mit.').waitFor(); await p.tap('Reicht'); await p.tap('Weiter'); await p.waitForTimeout(2500); await p.shot('215-bus');
+    await p.tap('Fahrkarte zeigen'); await p.tap('Weiter'); await p.tap('Vorn hinsetzen'); await p.tap('Weiter'); await p.tap('Knopf drücken'); await p.tap('Weiter'); await p.getByText('Das war die Probe.').waitFor(); await p.shot('216-ende'); await p.tap('Für draußen'); await p.getByRole('radio', { name: /Zur Haltestelle gehen/ }).click(); await p.getByLabel('Was glaubst du, passiert dabei?').fill('Alle schauen.'); await p.shot('217-draussen'); await p.tap('Merken'); await p.home();
+    await p.evaluate(() => { const x = __app.store.all('probe')[0]; __app.store.remove(x.id); __app.store.add('probe', { ...x.d, t: Date.now() - 864e5 }); __app.home(); }); await p.tap('Erzählen'); await p.getByText('Alle schauen.').waitFor(); await p.getByRole('radio', { name: 'leichter als gedacht' }).click(); await p.getByLabel('Was ist wirklich passiert?').fill('Keiner hat geschaut.'); await p.shot('218-war'); await p.tap('Merken'); await p.getByText('Der Kopf hatte unrecht.').waitFor(); await p.tap('Fertig'); await p.home(); assert.equal(await p.getByText('Hast du dich draußen getraut').count(), 0);
+    await p.evaluate(() => __app.go('reise', 'stadt')); await p.getByText('Was magst du ausprobieren?').waitFor(); await p.tap('Beim Bäcker'); await p.waitForTimeout(2000); await p.tap('Anfangen'); await p.tap('Zurück zu ihm'); await p.getByText('Er hat dich wieder.').waitFor(); await p.waitForTimeout(1500); await p.shot('219-wieder'); await p.tap('Zurück ins Lager'); await p.home();
+  },
+  async reise3(name = 'reise3', v = { width: 1194, height: 834 }, g) {
+    const p = await open(name, { viewport: v }); await onboard(p); await p.evaluate(() => __app.go('reise', 'stadt')); await p.getByText('Was magst du ausprobieren?').waitFor(); await p.waitForTimeout(1500); await p.shot('220-stadt'); let i = 0;
+    for (const n of g || ['Bus fahren', 'Beim Bäcker', 'Einkaufen', 'Anrufen', 'Im Wartezimmer', 'Zu spät in die Klasse', 'Vor anderen reden', 'Leute treffen']) { await p.tap(n); await p.waitForTimeout(1700); await p.tap('Anfangen'); await p.waitForTimeout(300); await p.shot(`22${++i}-${i}`); await p.tap('Zurück zu ihm'); await p.tap('Etwas anderes üben'); await p.getByText('Was magst du ausprobieren?').waitFor(); }
+  },
+  async reise4() { await flows.reise3('reise4', { width: 390, height: 844 }); },
+  async reise5() {
+    const p = await open('reise5', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); await onboard(p); await p.setViewportSize({ width: 844, height: 390 }); await p.evaluate(() => __app.go('reise')); await p.getByText('Wohin?').waitFor(); await p.shot('230-quer'); await p.tap('In die Berge'); await p.waitForTimeout(1500); await p.shot('231-ruhig'); const w = await p.evaluate(() => __app.world.reise.da.weg); await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => __app.world.reise.da.weg), w);
+    for (let i = 0; i < 5; i++) { await p.tap('Weiter'); await p.waitForTimeout(1100); } await p.getByText('Oben.').waitFor(); await p.waitForTimeout(1500); await p.shot('232-oben'); await p.tap('Noch kurz bleiben'); await p.tap('Was hat er da?'); await p.tap('Woanders hin'); await p.tap('Einfach los'); await p.waitForTimeout(1000); await p.tap('Weiter'); await p.waitForTimeout(1000); await p.shot('233-los'); await p.setViewportSize({ width: 390, height: 844 }); await p.tap('Absteigen'); await p.home();
+  },
+  async reise6() {
+    const p = await open('reise6', { viewport: { width: 390, height: 844 }, flach: true }); await onboard(p); await p.evaluate(() => __app.go('reise')); await p.getByText('Wohin?').waitFor(); await p.tap('In die Stadt'); await p.tap('Hinreiten'); await p.tap('Anrufen'); await p.tap('Anfangen'); await p.shot('240-flach');
+    for (const a of ['Drei Atemzüge', 'Dranbleiben', 'Den Satz ablesen', '„Kann ich das per Mail haben?“', '„Danke, tschüss“']) { await p.tap(a); await p.tap('Weiter'); } await p.getByText('Das war die Probe.').waitFor(); await p.tap('Etwas anderes'); await p.tap('Bus fahren'); await p.tap('Zurück zu ihm'); await p.getByText('Was magst du ausprobieren?').waitFor(); await p.tap('Zurück ins Lager'); await p.home();
+  },
   async haende() {
     const p = await open('haende', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await onboard(p); await seed(p); await p.evaluate(() => __app.go('stapeln')); await p.waitForTimeout(4000); await p.shot('110-stapeln');
@@ -270,7 +299,7 @@ const flows = {
   async klein() {
     const p = await open('klein', { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     await onboard(p); await seed(p); await p.shot('60-start');
-    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten', 'orte', 'sterne', 'decke', 'zupfen', 'stapeln', 'kleiner', 'tee', 'warum', 'alles', 'ich', 'mich', 'zeigen', 'plan', 'laternen']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
+    for (const r of ['wetter', 'atmen', 'abgeben', 'bewegen', 'schlafen', 'licht', 'arbeiten', 'lager', 'viel', 'rueckblick', 'mehr', 'klang', 'morgen', 'hilfe', 'kraulen', 'sortieren', 'brief', 'raus', 'augen', 'geschichten', 'orte', 'sterne', 'decke', 'zupfen', 'stapeln', 'kleiner', 'tee', 'warum', 'alles', 'ich', 'mich', 'zeigen', 'plan', 'laternen', 'reise', 'draussen', 'funde']) { await p.evaluate((r) => __app.go(r), r); await p.waitForTimeout(150); await p.check(r); }
     await p.setViewportSize({ width: 740, height: 360 }); await p.evaluate(() => __app.home()); await p.shot('61-quer'); await p.evaluate(() => __app.go('viel')); await p.shot('62-quer-viel'); await p.evaluate(() => __app.go('zupfen')); await p.shot('63-quer-zupfen'); await p.evaluate(() => __app.go('sterne')); await p.shot('64-quer-sterne');
   },
   // Klang: jede Schicht hörbar, nichts übersteuert

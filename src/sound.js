@@ -141,6 +141,13 @@ export class Sound {
     for (const [q, v, d] of [[1, 0.5, 0.07], [2.7, 0.28, 0.035], [4.3, 0.12, 0.02]]) { const o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(f * q * rand(0.96, 1.04), t); o.frequency.exponentialRampToValueAtTime(f * q * 0.8, t + d); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.001, t + d * 1.6); o.connect(e).connect(this.cue); o.start(t); o.stop(t + d * 2); }
     const s = c.createBufferSource(), e = c.createGain(); s.buffer = this.white; e.gain.setValueAtTime(0.16, t); e.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(this.filt('bandpass', 1500, 0.8)).connect(e).connect(this.cue); s.start(t, rand(0, 4), 0.08);
   }
+  // Ein großer Fuß: tief und weich, im Wasser mit Platschen
+  tritt(nass, v = 0.5) {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), s = c.createBufferSource(), e = c.createGain(), f = this.filt(nass ? 'bandpass' : 'lowpass', nass ? 900 : 240, 0.6);
+    o.frequency.setValueAtTime(64, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.3); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g).connect(this.cue); o.start(t); o.stop(t + 0.55);
+    s.buffer = this.white; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(nass ? 0.12 : 0.2, t + 0.04); e.gain.exponentialRampToValueAtTime(0.001, t + (nass ? 0.7 : 0.35)); s.connect(f).connect(e).connect(this.cue); s.start(t, rand(0, 3), 0.8);
+  }
   // „Hm.“
   hum(up = false) {
     if (!this.on) return;

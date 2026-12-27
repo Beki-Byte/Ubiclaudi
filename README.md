@@ -21,6 +21,7 @@ npm run check     # Logik, Bau und einmal alles durchklicken
 - `src/stapel.js`, `src/decke.js`, `src/schritte.js` Steintürme, Strickdecke, kleine Schritte
 - `src/mich.js`, `src/icd.js` „Das gehört zu mir“: Einträge werden zu Einstellungen, jede mit Grund und Schalter. Die Namensliste (ICD-10-GM 2024, BfArM, unverändert, aus dem npm-Paket `icd10-gm`) packt `build.mjs` nur in `dist/artifact`
 - `src/world/laternen.js`, `src/rooms/laternen.js` ein Abend mit Laternen
+- `src/world/laeufer.js`, `src/world/reise.js`, `src/world/platz.js`, `src/rooms/reise.js`, `src/proben.js` unterwegs und in der Stadt üben
 - `src/ticks.js`, `src/flicken.js` Karten „Wie ticke ich?“ und gestickte Aufnäher
 - `src/breath.js` Atemführung und Erkennung über Finger oder Bewegungssensor
 - `src/store.js` Speichern, Abgleich, Verschlüsselung (AES-GCM)

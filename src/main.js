@@ -31,6 +31,7 @@ import { mich } from './rooms/mich.js';
 import { zeigen } from './rooms/zeigen.js';
 import { plan } from './rooms/plan.js';
 import { laternen } from './rooms/laternen.js';
+import { reise, draussen, funde, offeneProbe } from './rooms/reise.js';
 import { einrichten, vorne, NAMEN } from './mich.js';
 import { kenne } from './ticks.js';
 import { reihen } from './decke.js';
@@ -42,7 +43,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -150,6 +151,8 @@ function hinweis() {
   if (weg && Date.now() - weg.t < 12 * 3600e3) return ['Wieder da?', 'Stein hinlegen', () => app.go('raus')];
   const hr = new Date().getHours();
   if (!app.pref('laterne', 0) && (store.one('mich')?.t || kenne(store.one('ticke') || {}).length > 2)) return ['Er hat sich bewegt.', 'Nachsehen', () => app.go('laternen')];
+  const pr = offeneProbe(store); if (pr) return ['Hast du dich draußen getraut? Beide Antworten sind gut.', 'Erzählen', () => { store.patch(pr.id, { gefragt: true }); app.go('draussen', pr); }];
+  if (!app.pref('reise', 0) && app.pref('laterne', 0) && !world.flach) return ['Der Boden wackelt.', 'Nachsehen', () => app.go('reise')];
   if (hr >= 5 && hr < 12 && !app.mich.br.schlaf && store.all('sleep').length && !store.all('sleep').some((s) => dayKey(s.d.t) === dayKey())) return ['Wie war die Nacht?', 'Eintragen', () => app.go('morgen')];
   if (dreamWaits() && store.all('visit').length > 1) return ['Über seinem Kopf hängt noch ein Traum.', 'Anschauen', () => app.go('traum')];
   if (!app.pref('heft', 0)) return ['Er hat dir ein Heft ans Zelt gelegt.', 'Aufschlagen', () => app.go('ich')];
@@ -289,7 +292,7 @@ function fallbackWorld() {
   requestAnimationFrame(loop);
   const no = () => {};
   const dinge = { set: no, hold: no, move: no, drop: no, fall: no, wobble: no, onLand: no }, him = { own: no, lines: no, chosen: no, shoot: no, dirs: [], names: [] };
-  return { flach: true, ruhe: no, laternen: { start: no, stop: no, los: no, pick: () => null, blink: no }, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
+  return { flach: true, reise: { los: () => null, ende: no, neu: no, foto: no }, ruhe: no, laternen: { start: no, stop: no, los: no, pick: () => null, blink: no }, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
 }
 
 (async () => {

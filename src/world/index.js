@@ -9,6 +9,7 @@ import { buildGuests, glowScale } from './guests.js';
 import { buildFall, buildMoments, buildWisps } from './air.js';
 import { buildHimmel } from './himmel.js';
 import { buildOrte, ORTE } from './orte.js';
+import { buildReise } from './reise.js';
 import { buildDecke, buildStapel, PLATZ, buildFlicken } from './dinge.js';
 import { sun, moonPhase, season } from '../almanac.js';
 import { nacht } from '../sterne.js';
@@ -83,10 +84,11 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     cam.updateProjectionMatrix();
     glowScale.value = (renderer.getPixelRatio() * H) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
   }
+  let reise = null, rLicht = 0;
   const goal = () => {
-    const v = VIEWS[st.view];
+    const v = st.reise ? reise.blickDaten() : VIEWS[st.view];
     const tallness = S(H / W, 0.75, 1.5);
-    const t = new THREE.Vector3(...v.t).lerp(new THREE.Vector3(...v.tt), tallness);
+    const t = new THREE.Vector3(...v.t).lerp(new THREE.Vector3(...(v.tt || v.t)), tallness);
     const need = THREE.MathUtils.lerp(v.wide, v.tall, tallness);
     const dir = new THREE.Vector3(...v.p).sub(new THREE.Vector3(...v.t));
     if (v.pt) dir.lerp(new THREE.Vector3(...v.pt).sub(new THREE.Vector3(...v.tt)), tallness);
@@ -98,7 +100,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     dir.y = Math.max(0.02, dir.y + pit); dir.normalize();
     wantT.copy(t); wantP.copy(t).addScaledVector(dir, dist);
-    wantP.y = Math.max(1.1, wantP.y);
+    wantP.y = Math.max(st.reise ? Math.max(0, reise.hoeheBei(wantP.x, wantP.z)) + (v.frei || 1.2) : 1.1, wantP.y);
   };
 
   const cache = { min: -1 };
@@ -183,14 +185,29 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   function quality() {
     ratio = [1, 0.85, 0.75, 0.65, 0.55, 0.5][slow];
     giant.setDensity([1, 0.85, 0.7, 0.55, 0.45, 0.35][slow]);
-    land.setDensity([1, 0.8, 0.65, 0.5, 0.4, 0.3][slow]);
-    resize(); renderer.render(scene, cam);      // Größe ändern leert das Bild: sofort neu zeichnen
+    land.setDensity([1, 0.8, 0.65, 0.5, 0.4, 0.3][slow]); reise?.dichte([1, 0.85, 0.7, 0.55, 0.45, 0.35][slow]);
+    resize(); renderer.render(st.reise ? reise.scene : scene, cam);      // Größe ändern leert das Bild: sofort neu zeichnen
+  }
+  // Unterwegs: eigene Landschaft, gleicher Himmel, gleiches Licht
+  function fahrt(dt) {
+    const pl = reise.platz; U.uFire.value = pl.belebt ? U.uNight.value * 1.5 : 0; if (pl.belebt) { feuerort ??= U.uFirePos.value.clone(); U.uFirePos.value.set(-21.2, 3, pl.ich.z + reise.weg - reise.platzBei()); }
+    if (st.raffer && st.clock) st.clock += dt * 1000 * st.raffer;
+    weather(dt); person.umbrella(0, 9); rLicht += dt; if (rLicht > 0.25) { rLicht = 0; light(!!st.raffer); reise.jahr(st.season); }
+    reise.tick(dt, st.breath); for (const fn of calls) fn(dt, time);
+    sheet += (sheetTo - sheet) * Math.min(1, dt * 4); goal();
+    if (first || reduced || st.still) { camP.copy(wantP); camT.copy(wantT); first = false; }
+    const k = 1 - Math.exp(-dt * 1.5); camP.lerp(wantP, k); camT.lerp(wantT, k); cam.position.copy(camP);
+    if (!reduced && !st.still && reise.blick === 'reiten') cam.position.y += (reise.er.koerper.position.y) * 0.3;
+    cam.lookAt(camT);
+    if (H > W * 0.9) cam.setViewOffset(W, H, 0, sheet * H * 0.5, W, H); else cam.setViewOffset(W, H, sheet * W * 0.5, 0, W, H);
+    renderer.render(reise.scene, cam);
   }
   function step(dt) {
     time += dt;
     U.uTime.value = time;
     if (st.breathAuto) { breathT = (breathT + dt) % 12; const p = breathT < 5 ? breathT / 5 : 1 - (breathT - 5) / 7; st.breath = 0.5 - 0.5 * Math.cos(Math.PI * p); }
     U.uBreath.value += (st.breath - U.uBreath.value) * Math.min(1, dt * 7);
+    if (st.reise) { fahrt(dt); return; }
     st.flare *= Math.exp(-dt * 0.9);
     U.uFire.value = st.flare * 0.9 + (0.86 + 0.14 * Math.sin(time * 9.1) * Math.sin(time * 5.3)) * (st.person === 'lie' ? 0.45 : 1) * (1 - st.now.rain * 0.3);
     const oben = st.person === 'kopf';      // Oben sind die Laternen das warme Licht, nicht das Lagerfeuer
@@ -238,10 +255,16 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     st, COATS, CAMP, VIEWS, ORTE, himmel, orte, decke, stapel, flicken, moments, guests, bundles, person,
     onFrame(fn) { calls.add(fn); return () => calls.delete(fn); },
     view(name) { if (st.view !== name) { st.view = name; st.drag.x = st.drag.y = 0; st.zoom = 1; } },
+    // Aufbruch und Rückkehr
+    reise: {
+      los(o) { reise ??= buildReise({ klein: small, sky, fall }); reise.dichte([1, 0.85, 0.7, 0.55, 0.45, 0.35][slow]); reise.uebernehmen(person, scene); U.uMeer.value = 0; reise.start(o); st.reise = true; st.raffer = o.raffer || 0; st.clock ??= Date.now(); st.drag.x = st.drag.y = 0; st.zoom = 1; first = true; light(true); reise.jahr(st.season); return reise; },
+      ende() { if (!st.reise) return; reise.zurueck(); st.reise = false; st.raffer = 0; st.lastPerson = null; person.root.visible = true; if (feuerort) U.uFirePos.value.copy(feuerort); orte.set(st.ort || 'steppe'); first = true; },
+      neu() { first = true; }, foto(f) { renderer.render(reise.scene, cam); canvas.toBlob(f, 'image/png'); }, get da() { return reise; },
+    },
     ruhe({ still, sanft }) { st.still = still; if (st.sanft !== sanft) { st.sanft = sanft; light(true); } },
     laternen: { start: laternen.start, stop: laternen.stop, los: laternen.los, blink: laternen.blink, pick: (x, y) => laternen.pick(project, x, y) },
     sheet(v) { sheetTo = v; },                       // Anteil, den ein Blatt verdeckt
-    drag(dx, dy) { st.drag.x = THREE.MathUtils.clamp(st.drag.x - dx / W * 1.6, -0.75, 0.75); st.drag.y = THREE.MathUtils.clamp(st.drag.y + dy / H * 0.7, -0.12, 0.42); },
+    drag(dx, dy) { st.drag.x = THREE.MathUtils.clamp(st.drag.x - dx / W * 1.6, st.reise ? -1.3 : -0.75, st.reise ? 1.3 : 0.75); st.drag.y = THREE.MathUtils.clamp(st.drag.y + dy / H * 0.7, st.reise ? -0.5 : -0.12, 0.42); },
     sky(on, az = 292, alt = 34) { sky.echt(on ? 1 : 0); if (!on) { st.sky = null; return; } const y = ((az - 292 + 540) % 360) - 180; st.sky = { yaw: y, pit: alt, toYaw: y, toPit: alt }; first = false; },
     skyDrag(dx, dy) { const s = st.sky; if (!s) return; const k = cam.fov / H; s.toYaw -= dx * k * 1.05; s.toPit = THREE.MathUtils.clamp(s.toPit + dy * k, 4, 84); },
     skyLook(az, alt) { const s = st.sky; if (!s) return; let d = ((az - 292 - s.toYaw + 540) % 360 + 360) % 360 - 180; s.toYaw += d; s.toPit = THREE.MathUtils.clamp(alt, 8, 78); },
