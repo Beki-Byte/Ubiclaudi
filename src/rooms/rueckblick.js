@@ -1,5 +1,6 @@
 import { h, btn, icon, weatherIcon, dateText, timeText } from '../ui.js';
 import { weatherName, DREAMS, NEEDS } from '../content.js';
+import { sprache, zeit } from '../sprache.js';
 import { days, patterns, learned, TOOLS, clockMean, toMin, fromMin, sleptFor } from '../insight.js';
 import { dayKey } from '../store.js';
 
@@ -59,7 +60,7 @@ function tagZeigen(app, box, k) {
   for (const m of on('bild')) li.push([m, h('li', {}, `Sternbild: ${m.d.name}`)]);
   li.sort((a, b) => a[0].d.t - b[0].d.t);
   const sl = on('sleep')[0], needs = [...new Set(on('need').map((n) => NEEDS.find((x) => x.id === n.d.need)?.name).filter(Boolean))], tools = [...new Set(on('use').map((u) => TOOLS[u.d.tool]).filter(Boolean))];
-  const zeilen = [...li.map((x) => x[1]), sl ? h('li', {}, `Nacht: ${sl.d.bed} bis ${sl.d.wake}`) : null, needs.length ? h('li', {}, needs.join(', ')) : null, tools.length ? h('li', {}, `Gemacht: ${tools.join(', ')}`) : null].filter(Boolean);
+  const zeilen = [...li.map((x) => x[1]), sl ? h('li', {}, `Nacht: ${zeit(sl.d.bed)} bis ${zeit(sl.d.wake)}`) : null, needs.length ? h('li', {}, needs.join(', ')) : null, tools.length ? h('li', {}, `Gemacht: ${tools.join(', ')}`) : null].filter(Boolean);
   box.replaceChildren(h('h3', {}, dateText(new Date(`${k}T12:00`))), zeilen.length ? h('ul.liste', {}, zeilen) : h('p', {}, 'Hier steht nichts. Das ist auch in Ordnung.'));
   if (!on('mood').length) box.append(k === dayKey() ? btn('Eintragen, wie es dir geht', () => app.go('wetter')) : btn('Nachtragen, wie es dir ging', () => app.go('wetter', k)));
   box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -71,11 +72,11 @@ function schlafbild(nights) {
   const pos = (m) => L + (Math.min(span, Math.max(0, (m - 18 * 60 + 1440) % 1440)) / span) * (W - L - R);
   const NS = 'http://www.w3.org/2000/svg', el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; return e; };
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'schlafbild', role: 'img', 'aria-label': 'Schlafzeiten der letzten Nächte, Zahlen in der Tabelle darunter' });
-  for (const hh of [20, 0, 4, 8]) { const x = pos(hh * 60); svg.append(el('line', { x1: x, x2: x, y1: top - 4, y2: H }), el('text', { x, y: 12, 'text-anchor': 'middle' }, `${hh} Uhr`)); }
-  nights.forEach((n, i) => { const a = pos(toMin(n.d.bed)), b = pos(toMin(n.d.wake)); const y = top + i * rowH; const r = el('rect', { class: 'b', x: a, y: y + 5, width: Math.max(4, b - a), height: 12, rx: 4 }); r.append(el('title', {}, `${dateText(n.d.t, { day: 'numeric', month: 'short' })}: ${n.d.bed} bis ${n.d.wake}`)); svg.append(el('text', { x: 0, y: y + 16 }, dateText(n.d.t, { weekday: 'short', day: 'numeric' })), r); });
+  for (const hh of [20, 0, 4, 8]) { const x = pos(hh * 60); svg.append(el('line', { x1: x, x2: x, y1: top - 4, y2: H }), el('text', { x, y: 12, 'text-anchor': 'middle' }, sprache === 'en' ? zeit(`${hh}:00`).replace(':00 ', ' ') : `${hh} Uhr`)); }
+  nights.forEach((n, i) => { const a = pos(toMin(n.d.bed)), b = pos(toMin(n.d.wake)); const y = top + i * rowH; const r = el('rect', { class: 'b', x: a, y: y + 5, width: Math.max(4, b - a), height: 12, rx: 4 }); r.append(el('title', {}, `${dateText(n.d.t, { day: 'numeric', month: 'short' })}: ${zeit(n.d.bed)} bis ${zeit(n.d.wake)}`)); svg.append(el('text', { x: 0, y: y + 16 }, dateText(n.d.t, { weekday: 'short', day: 'numeric' })), r); });
   const bed = clockMean(nights.map((n) => toMin(n.d.bed))), up = clockMean(nights.map((n) => toMin(n.d.wake)));
-  return h('div', {}, h('p.leise', { style: { 'margin-bottom': '10px' } }, `Meist von ${fromMin(bed.mean)} bis ${fromMin(up.mean)} Uhr.`), svg,
-    h('details', {}, h('summary', {}, 'Als Tabelle'), h('table', {}, h('tbody', {}, nights.map((n) => { const m = sleptFor(n.d.bed, n.d.wake); return h('tr', {}, h('td', {}, dateText(n.d.t, { day: 'numeric', month: 'short' })), h('td', {}, `${n.d.bed}–${n.d.wake}`), h('td', {}, `${Math.floor(m / 60)} h ${m % 60} min`)); })))));
+  return h('div', {}, h('p.leise', { style: { 'margin-bottom': '10px' } }, `Meist von ${zeit(fromMin(bed.mean))} bis ${zeit(fromMin(up.mean))} Uhr.`), svg,
+    h('details', {}, h('summary', {}, 'Als Tabelle'), h('table', {}, h('tbody', {}, nights.map((n) => { const m = sleptFor(n.d.bed, n.d.wake); return h('tr', {}, h('td', {}, dateText(n.d.t, { day: 'numeric', month: 'short' })), h('td', {}, `${zeit(n.d.bed)}–${zeit(n.d.wake)}`), h('td', {}, `${Math.floor(m / 60)} h ${m % 60} min`)); })))));
 }
 
 function suche(app) {

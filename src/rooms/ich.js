@@ -3,6 +3,7 @@ import { KARTEN, KARTE, GRUPPEN, MERKE, SEINE, deuten, kenne, anleitung, alsText
 import { flicken, anleitungBild } from '../flicken.js';
 import { profil } from './mich.js';
 import { ohneEssen } from '../mich.js';
+import { zeit } from '../sprache.js';
 import { clockMean, toMin, fromMin } from '../insight.js';
 
 const daten = (app) => app.store.one('ticke') || {};
@@ -26,7 +27,7 @@ export function ich(app, id) {
 
 // Was die eigenen Einträge dazu sagen, wenn es genug davon gibt
 export function eigenes(id, store) {
-  if (id === 'eule') { const n = store.all('sleep').slice(-14); if (n.length >= 5) return `Du bist in den letzten ${n.length} eingetragenen Nächten meist gegen ${fromMin(clockMean(n.map((x) => toMin(x.d.bed))).mean)} Uhr ins Bett und gegen ${fromMin(clockMean(n.map((x) => toMin(x.d.wake))).mean)} Uhr raus.`; }
+  if (id === 'eule') { const n = store.all('sleep').slice(-14); if (n.length >= 5) return `Du bist in den letzten ${n.length} eingetragenen Nächten meist gegen ${zeit(fromMin(clockMean(n.map((x) => toMin(x.d.bed))).mean))} Uhr ins Bett und gegen ${zeit(fromMin(clockMean(n.map((x) => toMin(x.d.wake))).mean))} Uhr raus.`; }
   if (id === 'kreisen' || id === 'nachhall') { const w = store.all('worry'), a = w.filter((x) => { const s = new Date(x.d.t).getHours(); return s >= 20 || s < 5; }).length; if (w.length >= 5) return `${a} von ${w.length} Sachen hast du nach 20 Uhr abgegeben.`; }
   if (id === 'anfangen') { const f = store.all('schritte').flatMap((x) => x.d.steps || []).filter((x) => x.done).length; if (f >= 3) return `Du hast hier schon ${f} kleine Schritte geschafft.`; }
   if (id === 'gefuehle' || id === 'sensibel') { const m = store.all('mood').slice(-30); if (m.length >= 7) { const weit = m.filter((x) => Math.hypot(x.d.x, x.d.y) > 0.75).length; return `Bei ${weit} von ${m.length} Einträgen war dein Wetter ganz am Rand, also ziemlich stark.`; } }

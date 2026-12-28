@@ -11,6 +11,8 @@
   "devDependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
     "@fontsource/bagel-fat-one": "^6.0.0",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "esbuild": "^0.25.12",
     "icd10-gm": "^0.0.15",
     "three": "^0.180.0"

@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { sprachPlugin } from './sprachen/werkzeug.mjs';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
@@ -9,7 +10,8 @@ const F = {
   FONT_TEXT: '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2',
   FONT_TEXT_EXT: '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2',
 };
-const { outputFiles } = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'inline', charset: 'utf8' });
+const SPRACHEN = ['en'], { plugin, nr } = sprachPlugin(SPRACHEN);
+const { outputFiles } = await build({ plugins: [plugin], define: { __SPRACHEN__: JSON.stringify(['de', ...SPRACHEN]) }, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'inline', charset: 'utf8' });
 const js = outputFiles[0].text.replaceAll('</script', '<\\/script');
 let css = readFileSync('src/style.css', 'utf8');
 for (const [k, p] of Object.entries(F)) css = css.replace(`url(${k})`, `url(${font(p)})`);
@@ -27,7 +29,7 @@ const i = kopie.lastIndexOf('<script>');
 if (i < 0) throw new Error('Kein Platz für die Beilage gefunden');
 writeFileSync('dist/artifact/index.html', kopie.slice(0, i) + beilage + kopie.slice(i));
 // Fassung für GitHub Pages: zum Installieren, mit Liste, ohne Suchmaschinen
-const j = html.lastIndexOf('<script>'), seite = (html.slice(0, j) + beilage + html.slice(j)).replace(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta name="robots" content="noindex">\n<meta property="og:title" content="Anlehnen">\n<meta property="og:description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta property="og:image" content="https://beki-byte.github.io/Ubiclaudi/icon-512.png">\n');
+const j = html.lastIndexOf('<script>'), seite = (html.slice(0, j) + beilage + html.slice(j)).replace(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta name="robots" content="noindex">\n<meta property="og:title" content="Lean On">\n<meta property="og:description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta property="og:image" content="https://beki-byte.github.io/Ubiclaudi/icon-512.png">\n');
 if (seite.includes('claude:search')) throw new Error('Suchtext steht noch in der öffentlichen Fassung');
 mkdirSync('docs', { recursive: true });
 writeFileSync('docs/index.html', seite); writeFileSync('docs/.nojekyll', '');
@@ -35,4 +37,4 @@ for (const [ziel, inhalt] of [['dist', html], ['docs', seite]]) {
   for (const f of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(`static/${f}`, `${ziel}/${f}`);
   writeFileSync(`${ziel}/sw.js`, readFileSync('static/sw.js', 'utf8').replace('FASSUNG', createHash('sha256').update(inhalt).digest('hex').slice(0, 10)));
 }
-console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB, ${nr.size} Texte, Sprachen: de ${SPRACHEN.join(' ')}`);

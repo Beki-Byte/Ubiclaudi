@@ -1,5 +1,6 @@
+import { ort } from '../sprache.js';
 import { h, btn, choice, toggle, say } from '../ui.js';
-import { PROFIL, BRAUCHT, NERVT, HILFT, NICHT, NAMEN, ABGLEICH, suchen, profilVon, einrichten, erkennen, terminText } from '../mich.js';
+import { PROFIL, BRAUCHT, NERVT, HILFT, NICHT, NAMEN, ABGLEICH, suchen, nameVon, profilVon, einrichten, erkennen, terminText } from '../mich.js';
 import { icd, kapitel } from '../icd.js';
 import { klingtNachNot } from '../schritte.js';
 
@@ -14,7 +15,7 @@ export function mich(app) {
 }
 const blatt = (app, titel, zu) => { app.world.view('kopf'); app.world.act('sit'); return app.ui.sheet(titel, { big: true, onClose: zu }); };
 const hilfeZeile = (app) => h('div.zitat', {}, h('p', {}, 'Wenn es gerade ganz schlimm ist, bleib bitte nicht allein damit.'), h('div.reihe', { style: { 'margin-top': '10px' } }, btn('Menschen erreichen', () => app.go('hilfe'), 'haupt')));
-const unter = (d) => { const p = profilVon(d); return [d.c ? `${d.c} aus der amtlichen Liste` : null, p ? (p.name === d.n ? 'mit eigener Karte' : `Karte: ${p.name}`) : 'ohne eigene Karte'].filter(Boolean).join(', '); };
+const unter = (d) => { const p = profilVon(d); return [d.c ? `${d.c} aus der amtlichen Liste` : null, nameVon(d) !== d.n && d.c ? d.n : null, p ? (p.name === nameVon(d) ? 'mit eigener Karte' : `Karte: ${p.name}`) : 'ohne eigene Karte'].filter(Boolean).join(', '); };
 
 // 1. Was gehört zu dir?
 function suche(app) {
@@ -32,14 +33,14 @@ function suche(app) {
   };
   const gewaehlt = () => {
     const l = lies(app).d || [];
-    meine.replaceChildren(...(l.length ? [h('h3', {}, 'Steht bei dir'), h('ul.liste', {}, l.map((d) => h('li', {}, h('b', { style: { 'overflow-wrap': 'anywhere' } }, d.n), h('p.leise.klein', {}, unter(d)), h('div.reihe', {}, choice(`Wie sicher: ${d.n}`, WIE, d.v, (v) => merk(app, { d: (lies(app).d || []).map((x) => (gleich(x, d) ? { ...x, v } : x)) })), btn('Weg', () => { merk(app, { d: (lies(app).d || []).filter((x) => !gleich(x, d)) }); gewaehlt(); }, 'mini', { 'aria-label': `${d.n} entfernen` })))))] : []));
+    meine.replaceChildren(...(l.length ? [h('h3', {}, 'Steht bei dir'), h('ul.liste', {}, l.map((d) => h('li', {}, h('b', { style: { 'overflow-wrap': 'anywhere' } }, nameVon(d)), h('p.leise.klein', {}, unter(d)), h('div.reihe', {}, choice(`Wie sicher: ${nameVon(d)}`, WIE, d.v, (v) => merk(app, { d: (lies(app).d || []).map((x) => (gleich(x, d) ? { ...x, v } : x)) })), btn('Weg', () => { merk(app, { d: (lies(app).d || []).filter((x) => !gleich(x, d)) }); gewaehlt(); }, 'mini', { 'aria-label': `${d.n} entfernen` })))))] : []));
   };
   s.add(h('p', {}, 'Trag ein, was du hast oder vermutest. Danach richtet sich hier alles danach. Du kannst auch nichts eintragen und nur die Fragen beantworten.'),
     feld, treffer, btn('Aus einem Text heraussuchen', () => ausText(app)), meine,
     h('div.reihe', {}, btn('Weiter', () => fragen(app), 'haupt')),
     h('p.leise.klein', {}, `Deine Auswahl liegt nur bei deinen anderen Einträgen. ${app.store.lock ? 'Sie ist verschlüsselt.' : 'In den Einstellungen kannst du alles abschließen.'}`));
   zeig(); gewaehlt();
-  icd().then((l) => { liste = l; if (l.length) s.add(h('p.leise.klein', {}, `Durchsucht ${l.length.toLocaleString('de-DE')} amtliche Einträge der ICD-10-GM 2024 (BfArM). Die Namen dort klingen oft härter, als sie gemeint sind.`)); if (q) zeig(); });
+  icd().then((l) => { liste = l; if (l.length) s.add(h('p.leise.klein', {}, `Durchsucht ${l.length.toLocaleString(ort)} amtliche Einträge der ICD-10-GM 2024 (BfArM). Die Namen dort klingen oft härter, als sie gemeint sind.`)); if (q) zeig(); });
 }
 
 // Brief oder Notiz einfügen: bleibt auf dem Gerät, der Text selbst wird nicht gespeichert.
@@ -51,7 +52,7 @@ function ausText(app) {
     const r = erkennen(ta.value, await icd()), an = new Set(r.d);
     if (!r.d.length) { erg.replaceChildren(h('p', {}, 'Darin erkenne ich keine Diagnose. Über die Suche geht es vielleicht.')); return; }
     erg.replaceChildren(h('h3', {}, 'Das habe ich gefunden'), h('p.leise', {}, 'Tipp weg, was nicht stimmt.'),
-      h('div.tipps', {}, r.d.map((d) => h('button.tipp', { type: 'button', 'aria-pressed': 'true', onclick: (e) => { an.has(d) ? an.delete(d) : an.add(d); e.currentTarget.setAttribute('aria-pressed', String(an.has(d))); } }, h('i'), h('span', {}, d.c ? `${d.c} ${d.n}` : d.n, d.v === 'mal' ? ' (vermutet)' : d.v === 'alt' ? ' (früher)' : '')))),
+      h('div.tipps', {}, r.d.map((d) => h('button.tipp', { type: 'button', 'aria-pressed': 'true', onclick: (e) => { an.has(d) ? an.delete(d) : an.add(d); e.currentTarget.setAttribute('aria-pressed', String(an.has(d))); } }, h('i'), h('span', {}, d.c ? `${d.c} ${nameVon(d)}` : nameVon(d), d.v === 'mal' ? ' (vermutet)' : d.v === 'alt' ? ' (früher)' : '')))),
       r.ohne.length ? h('p.leise', { style: { margin: '12px 0' } }, `Weggelassen, weil da „kein“ oder „nicht“ steht: ${r.ohne.join(', ')}.`) : '',
       h('div', { style: { 'margin-top': '14px' } }, btn('Übernehmen', () => { const m = lies(app), l = m.d || []; merk(app, { d: [...l, ...[...an].filter((d) => !l.some((x) => gleich(x, d)))], nervt: [...new Set([...(m.nervt || []), ...r.nervt])] }); ta.value = ''; suche(app); }, 'haupt')));
     erg.scrollIntoView({ block: 'nearest' });
@@ -73,7 +74,7 @@ function uebersicht(app, neu) {
   const zeile = (a) => toggle(h('span', {}, h('b', {}, a.name), h('span.warum', {}, `${a.text} Wegen: ${a.wer.join(', ')}.`)), !(m.aus || {})[a.k], (v) => { const aus = { ...(lies(app).aus || {}) }; if (v) delete aus[a.k]; else aus[a.k] = true; merk(app, { aus }); });
   const teil = (t, art) => { const l = e.alle.filter((x) => x.art === art); return l.length ? [h('h3', {}, t), h('div', {}, l.map(zeile))] : []; };
   if (e.prof.some((p) => p.id === 'krise') && (m.d || []).some((d) => profilVon(d)?.id === 'krise' && d.v !== 'alt')) s.add(hilfeZeile(app));
-  if (m.d?.length) s.add(h('div.tipps', {}, m.d.map((d) => { const p = profilVon(d); return h('button.gang', { type: 'button', onclick: () => (p ? profil(app, p.id, () => uebersicht(app)) : say('Dazu habe ich keine eigene Karte und erfinde auch nichts. Gemerkt ist es trotzdem.')) }, h('b', { style: { 'overflow-wrap': 'anywhere' } }, d.n), h('span', {}, [d.c, WIE.find((w) => w[0] === d.v)?.[1], p ? 'Karte ansehen' : 'ohne eigene Karte'].filter(Boolean).join(', '))); })));
+  if (m.d?.length) s.add(h('div.tipps', {}, m.d.map((d) => { const p = profilVon(d); return h('button.gang', { type: 'button', onclick: () => (p ? profil(app, p.id, () => uebersicht(app)) : say('Dazu habe ich keine eigene Karte und erfinde auch nichts. Gemerkt ist es trotzdem.')) }, h('b', { style: { 'overflow-wrap': 'anywhere' } }, nameVon(d)), h('span', {}, [d.c && nameVon(d) !== d.n ? `${d.c} ${d.n}` : d.c, WIE.find((w) => w[0] === d.v)?.[1], p ? 'Karte ansehen' : 'ohne eigene Karte'].filter(Boolean).join(', '))); })));
   s.add(h('div.reihe', {}, btn('Ändern', () => suche(app)), btn('Fragen', () => fragen(app)), (m.d || []).length > 1 ? btn('Welche passt wirklich?', () => vergleich(app)) : null));
   if (e.alle.length) s.add(h('p', {}, 'Das sind Vorschläge. Was nicht passt, schaltest du aus.'));
   s.add(...teil('Steht jetzt vorn', 'gut'), ...teil('Fühlt sich anders an', 'br'), ...teil('Weggeräumt', 'weg'));

@@ -172,7 +172,7 @@ export function alsText(a) {
 export const SEINE = [
   ['Aufstellen', 'Nicht nötig. Er liegt schon.'],
   ['Einschalten', 'Es gibt keinen Schalter. Wir haben alles abgesucht, auch hinter den Ohren.'],
-  ['Laden', 'Lädt durch Herumliegen. Volle Ladung nach etwa neunhundert Jahren, bis dahin bitte Geduld.'],
+  ['Aufladen', 'Lädt durch Herumliegen. Volle Ladung nach etwa neunhundert Jahren, bis dahin bitte Geduld.'],
   ['Umschalten', 'Von Schlafen auf Dösen in rund vierzig Minuten. Vorher Bescheid geben.'],
   ['Hyperfokus', 'Ja, seit dem letzten Eiszeitalter. Thema: Wiese.'],
   ['Geräusche', 'Hm heißt ja. Hmm heißt auch ja. Hmmm heißt: kraul weiter.'],

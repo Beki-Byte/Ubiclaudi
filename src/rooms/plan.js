@@ -1,3 +1,5 @@
+import { notruf } from '../sprache.js';
+import { schreiben as schreibHilfe } from '../hilfen.js';
 import { h, btn, say } from '../ui.js';
 
 // Vorher aufgeschrieben, weil man mittendrin schlecht denken kann.
@@ -20,7 +22,7 @@ function lesen(app, p) {
   app.world.view('kopf'); app.world.eye(1); const s = app.ui.sheet('Mein Plan', { big: true }); app.onLeave(() => app.world.eye(0));
   s.add(h('p', {}, 'Von oben nach unten. Du musst nur bis dahin, wo es leichter wird.'),
     h('ol.plan', {}, TEILE.filter(([k]) => p[k]).map(([k, t]) => h('li', {}, h('b', {}, t), h('p', {}, mitNummern(p[k]))))),
-    h('div.zitat', {}, h('p', {}, 'Wenn nichts davon reicht oder du Angst vor dir selbst hast: ', h('a.nummer', { href: 'tel:112' }, '112'), '. Oder schreib an ', h('a', { href: 'https://krisenchat.de', target: '_blank', rel: 'noopener' }, 'krisenchat.de'), ', Tag und Nacht.')),
+    h('div.zitat', {}, h('p', {}, 'Wenn nichts davon reicht oder du Angst vor dir selbst hast: ', notruf ? h('a.nummer', { href: `tel:${notruf}` }, notruf) : 'Ruf den Notruf an', '. Schreiben geht auch: ', h('a', { href: schreibHilfe().url, target: '_blank', rel: 'noopener' }, schreibHilfe().number), '.')),
     h('div.reihe', {}, btn('Menschen erreichen', () => app.go('hilfe'), 'haupt'), btn('Zu viel gerade', () => app.go('viel')), btn('Ändern', () => schreiben(app))));
 }
 function schreiben(app) {

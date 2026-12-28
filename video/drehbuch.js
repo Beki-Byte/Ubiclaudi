@@ -1,7 +1,7 @@
 // Wer sagt wann was. Zeiten in Sekunden, Uhrzeiten in UTC.
 const ich = (von, bis, en, de) => ({ wer: 'ich', von, bis, en, de }), er = (von, bis, en = 'Hm.', gross) => ({ wer: 'er', von, bis, en, gross });
 export const DREH = {
-  laenge: 46.4, ende: 42.4, karte: ['Anlehnen', 'German for leaning on someone.'],
+  laenge: 46.4, ende: 42.4, karte: ['Lean On', 'He doesn’t say much.', 'Er sagt nicht viel.'],
   text: [
     ich(0.2, 2.4, 'I have a question.', 'Ich hab mal eine Frage.'), er(3, 4.2),
     ich(4.6, 6.6, 'Are you a fox?', 'Bist du ein Fuchs?'), er(7.2, 8.4),

@@ -1,6 +1,7 @@
-// Vorlesen: in claude.ai mit der Stimme von Claude, sonst mit der deutschen Stimme des Geräts.
+// Vorlesen: in claude.ai mit der Stimme von Claude, sonst mit einer Stimme des Geräts.
+import { sprache } from './sprache.js';
 let voice = null, tts = null, turn = 0;
-const pick = () => { const v = globalThis.speechSynthesis?.getVoices?.() || []; voice = v.find((x) => x.lang?.startsWith('de') && x.localService) || v.find((x) => x.lang?.startsWith('de')) || null; };
+const pick = () => { const v = globalThis.speechSynthesis?.getVoices?.() || []; voice = v.find((x) => x.lang?.startsWith(sprache) && x.localService) || v.find((x) => x.lang?.startsWith(sprache)) || null; };
 try { pick(); globalThis.speechSynthesis?.addEventListener?.('voiceschanged', pick); } catch { /* keine Stimme */ }
 try { globalThis.claude?.use?.('tts').then((t) => { tts = t; }).catch(() => {}); } catch { /* egal */ }
 export const hasVoice = () => !!(voice || tts);

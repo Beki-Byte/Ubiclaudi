@@ -1,4 +1,5 @@
 // „Das gehört zu mir“: Diagnosen und Vermutungen werden zu Einstellungen, nie zu Behandlung.
+import { sprache } from './sprache.js';
 // Jede Anpassung nennt ihren Grund und lässt sich einzeln ausschalten.
 
 // Was sich an der App ändern kann
@@ -130,6 +131,8 @@ export function suchen(frage, icd = [], max = 24) {
   }
   return [...out.map((x) => x[1]).slice(0, 6), ...amt.sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1])];
 }
+// Name in der gewählten Sprache. Die amtliche Liste gibt es nur auf Deutsch, dort steht der amtliche Name dann klein daneben.
+export const nameVon = (d) => (d.c && sprache === 'de' ? d.n : (d.p || d.c) && profilVon(d)?.name) || d.n;
 export const profilVon = (d) => PROFIL[d.p] || (d.c ? zuCode(d.c) : null) || INDEX.find((x) => x.name === klar(d.n))?.p || null;
 
 export const NERVT = [
@@ -179,7 +182,7 @@ export function vorne(e, flach = false) {
   const g = e.gut.map((x) => x.t).filter((t) => WERKZEUG[t]), n = e.br.wenig ? 4 : 6;
   return [...new Set([...g.slice(0, 4), ...VORNE])].filter((t) => !(t in e.weg) && !(flach && NUR3D.includes(t) && t !== 'kraulen')).slice(0, n);
 }
-export const ohneEssen = (t) => !/\b(ess|iss|gegess|mahlzeit|hunger|snack|satt)/i.test(t);
+export const ohneEssen = (t) => !(sprache === 'en' ? /\b(eat|ate\b|food|meal|hungry|hunger|snack|dinner|breakfast|lunch)/i : /\b(ess|iss|gegess|mahlzeit|hunger|snack|satt)/i).test(t);
 
 // --- Was tut dir gut? ---
 export const HILFT = [
@@ -192,16 +195,16 @@ export const HILFT = [
 
 // --- Text einfügen: Diagnosen aus einem Brief oder einer Notiz heraussuchen. Bleibt auf dem Gerät. ---
 const ZU_ALLGEMEIN = new Set(klar('störung störungen schwäche nicht sich neben stehen chronische chronisch typ zucker beine unruhige sprechen zahlen mathe magen essen gegen lunge herz sehen haut sehr trauer trennung verlust krise nacken sorgen lese rechtschreib spektrum weg syndrom körper soziale phobie regel periode eisen hoher niedriger blutdruck aufstehen anfall anfälle aura cluster kopf long post covid geistige behinderung sprache leichte trocken clean entzug drogen stimmen hören wahn emotional instabil emotionale sonstige kindheit jugend verhaltens früher schüchtern rollstuhl koordination motorik down 21 1 2 iq wut impulse trotz alkohol taub blind schlecht nervenkrankheit gleichgewicht warm kribbeln wirbelsäule klein generalisierte empfindsam feinfühlig depressiv begabung zwanghaft erschöpfung atemnot allergisch durchfall lebensbewältigung sucht fatigue reizfilter reizoffen überfordert überforderung').split(' '));
-const WORTE = PROFILE.map((p) => ({ p, w: [...new Set(klar(`${p.name} ${p.auch}`).split(' '))].filter((w) => (w.length > 4 || ['adhs', 'ptbs', 'pots', 'svv', 'smg', 'sv', 'pcos', 'copd', 'pmds', 'ads', 'crps', 'lrs'].includes(w)) && !ZU_ALLGEMEIN.has(w)) }));
+const WORTE = PROFILE.map((p) => ({ p, w: [...new Set(klar(`${p.name} ${p.auch}`).split(' '))].filter((w) => (w.length > 4 || ['adhs', 'ptbs', 'pots', 'svv', 'smg', 'sv', 'pcos', 'copd', 'pmds', 'ads', 'crps', 'lrs', 'adhd', 'ptsd', 'ocd', 'bpd', 'gad', 'asd', 'pmdd', 'nssi', 'mdd', 'eds', 'ibs'].includes(w)) && !ZU_ALLGEMEIN.has(w)) }));
 const KURZWORT = (w) => w.length <= 4;
-const PAARE = [[/sozial\w* (phobie|angst|aengst)/, 'sozial'], [/emotional instabil/, 'borderline'], [/long covid|post covid/, 'mecfs'], [/unruhige beine/, 'rls']];
-const SPUREN = [[/stimmungsschwank/, 'gefuehle'], [/reizfilter|reizueberflut|reizoffen|laerm/, 'reize'], [/ueberforder/, 'reize'], [/gruebel|gedankenkreis/, 'kreisen'], [/schlaf(problem|los)|einschlafen/, 'schlaf'], [/schmerz/, 'schmerz'], [/erschoepf|antriebslos|keine kraft/, 'kraftlos'], [/vergess/, 'vergessen']];
+const PAARE = [[/social (phobia|anxiety)/, 'sozial'], [/borderline( personality)?( disorder)?|emotionally unstable( personality)?( disorder)?/, 'borderline'], [/personality disorder/, 'person'], [/eating disorder/, 'essen'], [/restless legs/, 'rls'], [/(irritable|inflammatory) bowel/, 'darm'], [/hay fever/, 'allergie'], [/highly sensitive/, 'sensibel'], [/hair pulling|skin picking|nail biting/, 'bfrb'], [/(substance|alcohol|drug) (abuse|use disorder|addiction)/, 'sucht'], [/physical disabilit/, 'koerper'], [/conduct disorder/, 'verhalten'], [/obsessive compulsive/, 'zwang'], [/chronic pain/, 'schmerz'], [/heart (defect|failure|condition)/, 'herz'], [/suicidal thoughts/, 'krise'], [/self harm|self injur/, 'krise'], [/sleep (disorder|problem)/, 'schlaf'], [/sozial\w* (phobie|angst|aengst)/, 'sozial'], [/emotional instabil/, 'borderline'], [/long covid|post covid/, 'mecfs'], [/unruhige beine/, 'rls']];
+const SPUREN = [[/mood swing/, 'gefuehle'], [/sensory|overstimulat|noise/, 'reize'], [/overwhelm/, 'reize'], [/ruminat|overthink|racing thoughts/, 'kreisen'], [/insomnia|can t sleep|falling asleep/, 'schlaf'], [/\bpain/, 'schmerz'], [/exhaust|no energy|fatigue/, 'kraftlos'], [/forget/, 'vergessen'], [/stimmungsschwank/, 'gefuehle'], [/reizfilter|reizueberflut|reizoffen|laerm/, 'reize'], [/ueberforder/, 'reize'], [/gruebel|gedankenkreis/, 'kreisen'], [/schlaf(problem|los)|einschlafen/, 'schlaf'], [/schmerz/, 'schmerz'], [/erschoepf|antriebslos|keine kraft/, 'kraftlos'], [/vergess/, 'vergessen']];
 export function erkennen(text, icd = []) {
   const gefunden = new Map(), ohne = new Set(), nervt = new Set(), amt = new Map(icd.map((x) => [x[0], x[1]]));
-  for (const roh of String(text || '').split(/[\n•;,()–:]| - |\bund\b|(?<=[a-zäöüß]{3})\. /i)) {
+  for (const roh of String(text || '').split(/[\n•;,()–:]| - |\bund\b|\band\b|\bbut\b|(?<=[a-zäöüß]{3})\. /i)) {
     const t = klar(roh); if (!t) continue;
-    const unsicher = /vermut|verdacht|vielleicht|eigentlich|koennte|v a\b/.test(t) ? 'mal' : /frueher|vergangenheit|hatte\b|damals|nicht mehr/.test(t) ? 'alt' : 'ja';
-    const nein = (i) => /\b(kein|keine|keinen|nicht|ohne|nie)\b[^.]*$/.test(t.slice(Math.max(0, i - 26), i));
+    const unsicher = /vermut|verdacht|vielleicht|eigentlich|koennte|v a\b|suspect|maybe|possibl|probabl|might/.test(t) ? 'mal' : /frueher|vergangenheit|hatte\b|damals|nicht mehr|used to|in the past|formerly|previous|history of|no longer/.test(t) ? 'alt' : 'ja';
+    const nein = (i) => /\b(kein|keine|keinen|nicht|ohne|nie|no|not|never|without|don t|doesn t|isn t)\b(?! longer)[^.]*$/.test(t.slice(Math.max(0, i - 26), i));
     const codes = [...roh.matchAll(/\b([A-Z]\d{2}(?:\.\d{1,2})?)(?![\d])/g)].map((x) => x[1]);
     for (const c of codes) { const p = zuCode(c), n = amt.get(c) || p?.name; if (n) gefunden.set(c, { c, n, ...(p ? { p: p.id } : {}), v: unsicher }); }
     const nimm = (p, i) => { if (nein(i)) { ohne.add(p.name); return; } if (![...gefunden.values()].some((x) => x.p === p.id)) gefunden.set(p.id, { n: p.name, p: p.id, v: unsicher }); };
@@ -236,7 +239,7 @@ export const ABGLEICH = {
 export const FRAGEN = ['Welche Diagnose passt aus Ihrer Sicht am besten, und woran machen Sie das fest?', 'Was spricht dagegen?', 'Kann mehreres zugleich stimmen?', 'Welche ist nur vorläufig, zum Beispiel wegen meines Alters?', 'Ändert das etwas daran, was mir jetzt hilft?'];
 export function terminText(m) {
   const p = m.passt || {}, l = ['Für meinen Termin', '', 'Diese Diagnosen stehen im Raum:'];
-  for (const d of m.d || []) l.push(`- ${d.c ? `${d.c} ` : ''}${d.n}${{ mal: ' (vermutet)', alt: ' (früher)' }[d.v] || ''}${d.von ? `, von ${d.von}` : ''}`);
+  for (const d of m.d || []) l.push(`- ${d.c ? `${d.c} ` : ''}${d.n}${d.c && nameVon(d) !== d.n ? ` (${nameVon(d)})` : ''}${{ mal: ' (vermutet)', alt: ' (früher)' }[d.v] || ''}${d.von ? `, von ${d.von}` : ''}`);
   for (const id of [...new Set((m.d || []).map((d) => profilVon(d)?.id))]) { const a = ABGLEICH[id]; if (!a) continue; const ja = a.filter((_, i) => p[`${id}_${i}`] === 'ja'), nein = a.filter((_, i) => p[`${id}_${i}`] === 'nein'); if (ja.length || nein.length) l.push('', PROFIL[id].name, ...ja.map((t) => `- Stimmt: ${t}`), ...nein.map((t) => `- Stimmt nicht: ${t}`)); }
   if (p.notiz?.trim()) l.push('', 'Was ich noch sagen will:', p.notiz.trim());
   return [...l, '', 'Meine Fragen:', ...FRAGEN.map((f) => `- ${f}`)].join('\n');

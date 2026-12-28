@@ -1,4 +1,5 @@
 // Kleine Werkzeuge für die Oberfläche. Text geht immer als Text ins Dokument, nie als HTML.
+import { ort, sprache } from './sprache.js';
 export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.');
   const el = document.createElement(name || 'div');
@@ -65,5 +66,5 @@ export function say(text, ms = 4200) {
   mt = setTimeout(() => m.replaceChildren(), Math.max(ms, text.length * 65));
 }
 export const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* nicht überall erlaubt */ } };
-export const dateText = (t, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(t).toLocaleDateString('de-DE', o);
-export const timeText = (t) => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+export const dateText = (t, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(t).toLocaleDateString(ort, o);
+export const timeText = (t) => new Date(t).toLocaleTimeString(ort, { hour: sprache === 'en' ? 'numeric' : '2-digit', minute: '2-digit' });

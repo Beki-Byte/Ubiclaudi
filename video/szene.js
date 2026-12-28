@@ -43,5 +43,5 @@ function brumm(s, t) {
   g.translate(px + Math.sin(t * 55) * 3 * a, py + 12 * (1 - a)); g.rotate(-0.05); g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = 'rgba(44,34,30,.9)'; g.strokeText(s.en, 0, 0); g.fillStyle = '#eab155'; g.fillText(s.en, 0, 0); g.restore();
 }
 function karte(t) {
-  const a = weich((t - DREH.ende) * 1.4); g.save(); g.globalAlpha = a * 0.5; g.fillStyle = '#1c130e'; g.fillRect(0, 0, B, H); g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = '#f7ead2'; g.font = '176px Titel'; g.fillText(DREH.karte[0], B / 2, 800); g.font = '600 54px Lese'; g.globalAlpha = weich((t - DREH.ende - 0.7) * 1.4); g.fillText(DREH.karte[1], B / 2, 905); g.font = '600 38px Lese'; g.fillStyle = '#cdb99c'; g.fillText('Ja, wirklich. Das heißt so.', B / 2, 970); g.restore();
+  const a = weich((t - DREH.ende) * 1.4); g.save(); g.globalAlpha = a * 0.5; g.fillStyle = '#1c130e'; g.fillRect(0, 0, B, H); g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = '#f7ead2'; g.font = '176px Titel'; g.fillText(DREH.karte[0], B / 2, 800); g.font = '600 54px Lese'; g.globalAlpha = weich((t - DREH.ende - 0.7) * 1.4); g.fillText(DREH.karte[1], B / 2, 905); g.font = '600 38px Lese'; g.fillStyle = '#cdb99c'; g.fillText(DREH.karte[2], B / 2, 970); g.restore();
 }

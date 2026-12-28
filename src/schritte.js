@@ -1,5 +1,5 @@
 // Aus etwas Großem kleine Schritte machen. Reine Textarbeit, ohne Oberfläche.
-const NOT = /\b(smg|svv|lebensmüde|suizid\w*|selbstmord\w*|umbring\w*|umzubringen|nicht mehr leben|nicht mehr da sein|sterben will|will sterben|mein leben beenden|leben (ein ende|zu beenden)|mir (was|etwas) antun|mir weh ?tun|mich (selbst )?(zu )?verletzen|selbst ?verletz\w*|ich ritze|mich (zu )?ritzen)/i;
+const NOT = /\b(smg|svv|lebensmüde|suizid\w*|selbstmord\w*|umbring\w*|umzubringen|nicht mehr leben|nicht mehr da sein|sterben will|will sterben|mein leben beenden|leben (ein ende|zu beenden)|mir (was|etwas) antun|mir weh ?tun|mich (selbst )?(zu )?verletzen|selbst ?verletz\w*|ich ritze|mich (zu )?ritzen|kill(ing)? myself|suicid\w*|end(ing)? my life|want to die|wanna die|(don'?t|do not|don’t) want to (live|be alive|be here|exist)|self.?harm\w*|(hurt|cut|harm)(ing)? myself)/i;
 export const klingtNachNot = (t) => NOT.test(t);
 export const saeubern = (a) => (Array.isArray(a) ? a : []).map((s) => String(typeof s === 'object' && s ? s.schritt ?? s.text ?? '' : s ?? '').replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean).slice(0, 7);
 export const auftrag = (ziel, wo) => `Jemand steht vor etwas, das sich zu groß anfühlt, und kommt nicht ins Machen. Zerlege es in sehr kleine Schritte.

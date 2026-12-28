@@ -1,9 +1,11 @@
 import { h, btn, say } from '../ui.js';
+import { sprache } from '../sprache.js';
 import { STARS, BILDER, PLANET_TEXT, altaz } from '../sterne.js';
 import { sun } from '../almanac.js';
 
+const ENGLISCH = { beteigeuze: 'Betelgeuse', prokyon: 'Procyon', arktur: 'Arcturus', gemma: 'Alphecca', wega: 'Vega', atair: 'Altair', eltanin: 'Eltanin', plejaden: 'Pleiades', merkur: 'Mercury' };
 const gross = (k) => k[0].toUpperCase() + k.slice(1);
-export const sternName = (k) => (PLANET_TEXT[k] || !/\d/.test(k) ? gross(k) : null);
+export const sternName = (k) => (PLANET_TEXT[k] || !/\d/.test(k) ? ENGLISCH[sprache === 'en' && k] || gross(k) : null);
 // Linien liegen als flache Liste im Speicher: "stern stern"
 export const linien = (d) => d.l.map((p) => p.split(' '));
 // Jetzt, wenn es dunkel ist. Sonst der nächste dunkle Moment.

@@ -1,4 +1,4 @@
-# Anlehnen
+# Lean On
 
 Erst öffnen, dann lesen. Sonst ist die Überraschung weg.
 
@@ -14,6 +14,7 @@ npm test          # Logik
 npm run check     # Logik, Bau und einmal alles durchklicken
 ```
 
+- `sprachen` Übersetzungen: Der Text im Code ist Deutsch und zugleich der Schlüssel, `sprachen/en.json` hält das Englische dazu, `node e2e/en.mjs` klickt es durch
 - `src/world` Landschaft, Fell, Himmel, Lager (Three.js, eigene Shader)
 - `src/rooms` alles, was man dort tun kann
 - `src/sound.js` Klänge, vollständig berechnet

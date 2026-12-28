@@ -109,15 +109,9 @@ export const DREAMS = [
 export const SENSES = [
   { n: 5, text: 'Dinge, die du siehst', tip: 'Auch langweilige. Türklinke zählt.' },
   { n: 4, text: 'Dinge, die du spürst', tip: 'Boden unter den Füßen. Stoff am Arm.' },
-  { n: 3, text: 'Geräusche', tip: 'Ein nahes, ein fernes, eins von dir.' },
+  { n: 3, text: 'Dinge, die du hörst', tip: 'Ein nahes, ein fernes, eins von dir.' },
   { n: 2, text: 'Gerüche', tip: 'Dein Ärmel riecht bestimmt nach etwas.' },
   { n: 1, text: 'Geschmack', tip: 'Oder ein Schluck Wasser.' },
-];
-export const HELP = [
-  { name: 'Notruf', number: '112', tel: '112', when: 'Wenn du oder jemand anderes in Gefahr ist. Immer.' },
-  { name: 'Nummer gegen Kummer', number: '116 111', tel: '116111', when: 'Für Kinder und Jugendliche. Montag bis Samstag, 14 bis 20 Uhr. Kostenlos und anonym.' },
-  { name: 'TelefonSeelsorge', number: '116 123', tel: '116123', when: 'Für alle. Rund um die Uhr, kostenlos.' },
-  { name: 'krisenchat', number: 'krisenchat.de', url: 'https://krisenchat.de', when: 'Schreiben statt reden. Unter 25, rund um die Uhr.' },
 ];
 
 // --- Einschlafen: Kopfkino mischen ---------------------------------------
@@ -172,6 +166,7 @@ export const SOUNDS = [
   { id: 'regen', name: 'Regen aufs Zelt' }, { id: 'feuer', name: 'Lagerfeuer' }, { id: 'grillen', name: 'Grillen' },
   { id: 'saiten', name: 'Saiten' }, { id: 'brumm', name: 'Tiefes Rauschen' }, { id: 'wellen', name: 'Wellen' }, { id: 'voegel', name: 'Vögel' },
 ];
+export const MIXNAMEN = { Lager: 'Lager', Regenzelt: 'Regenzelt', Einschlafen: 'Einschlafen', Konzentration: 'Konzentration', 'Am Meer': 'Am Meer', Waldmorgen: 'Waldmorgen', Sommernacht: 'Sommernacht' };
 export const MIXES = {
   Lager: { atem: 0.5, wind: 0.4, feuer: 0.5, saiten: 0.35 },
   Regenzelt: { atem: 0.35, regen: 0.75, feuer: 0.25 },

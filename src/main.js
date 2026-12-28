@@ -16,7 +16,7 @@ import { sortieren, brief, post } from './rooms/denken.js';
 import { raus, augen } from './rooms/raus.js';
 import { geschichten } from './rooms/geschichten.js';
 import { rueckblick } from './rooms/rueckblick.js';
-import { mehr, klangraum, maentel } from './rooms/mehr.js';
+import { mehr, klangraum, maentel, sprachwahl } from './rooms/mehr.js';
 import { orte } from './rooms/orte.js';
 import { sterne, linien } from './rooms/sterne.js';
 import { decke } from './rooms/decke.js';
@@ -238,7 +238,7 @@ function anfang() {
   room = 'anfang'; world.view('weit'); world.act('sit');
   const page = (kids, focus) => { const el = h('section.anfang', {}, kids); root.replaceChildren(el); (focus || el.querySelector('h1'))?.focus({ preventScroll: true }); };
   const T = (t) => h('h1', { tabIndex: -1 }, t);
-  page([T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } }), gehtInstallieren() ? btn('Erst als App installieren', () => installieren(app, () => { leave(); cover(null); root.replaceChildren(); anfang(); }), 'neben', { style: { 'align-self': 'flex-start' } }) : null]);
+  page([sprachwahl(), T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } }), gehtInstallieren() ? btn('Erst als App installieren', () => installieren(app, () => { leave(); cover(null); root.replaceChildren(); anfang(); }), 'neben', { style: { 'align-self': 'flex-start' } }) : null]);
   function zwei() {
     world.view('kopf'); app.setSound(true); sound.hum();
     const i = h('input', { type: 'text', id: 'sein-name', maxLength: 24, placeholder: 'Sein Name', 'aria-label': 'Sein Name', autocomplete: 'off' });

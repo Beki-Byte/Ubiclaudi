@@ -1,0 +1,14 @@
+{
+  "src/content.js": ["stolz", "neugierig", "verliebt", "mutig", "albern", "dankbar", "ruhig", "zufrieden", "geborgen", "erleichtert", "sanft", "verträumt", "angespannt", "wütend", "ängstlich", "überreizt", "gehetzt", "genervt", "eifersüchtig", "zappelig", "traurig", "leer", "einsam", "erschöpft", "enttäuscht", "taub", "mutlos", "beschämt", "Lager", "Regenzelt", "Einschlafen", "Konzentration", "Am Meer", "Waldmorgen", "Sommernacht"],
+  "src/hilfen.js": ["Notruf"],
+  "src/mich.js": ["ADHS", "gesund.bund.de", "gesund.bund.de (Englisch)"],
+  "src/rooms/ich.js": ["manchmal"],
+  "src/rooms/mich.js": ["sicher", "stimmt", "manchmal"],
+  "src/rooms/kleine.js": ["schwer", "leicht", "gelb", "orange", "rot", "lila", "blau", "grün"],
+  "src/rooms/rueckblick.js": ["schwer", "leicht", "leichter", "schwerer"],
+  "src/rooms/nacht.js": ["gerädert", "müde", "erholt", "hellwach"],
+  "src/rooms/mehr.js": ["rostrot", "senfgelb", "moosgrün", "tintenblau", "beere"],
+  "src/world/platz.js": ["Laden"],
+  "src/main.js": ["leichter", "gleich", "schwerer"],
+  "src/world/orte.js": ["Am Meer"]
+}

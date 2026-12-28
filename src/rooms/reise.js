@@ -139,7 +139,7 @@ export function draussen(app, arg) {
   if (alt) {
     const s = ui.sheet('Wie war es?'), t = h('textarea', { id: 'war', rows: 2, maxLength: 300, placeholder: 'z. B. Keiner hat geschaut.' }); let war = null;
     s.add(h('p', {}, `„${p.raus[alt.d.stufe]}“`), alt.d.denk ? h('p.leise', {}, `Du hast vorher gedacht: „${alt.d.denk}“`) : null,
-      choice('Wie war es?', [['leichter', 'leichter als gedacht'], ['gleich', 'wie gedacht'], ['schwerer', 'schwerer'], ['nicht', 'hab ich gelassen']], null, (v) => { war = v; }),
+      choice('Wie war es?', [['leichter', 'leichter als gedacht'], ['gleich', 'wie gedacht'], ['schwerer', 'schwerer als gedacht'], ['nicht', 'hab ich gelassen']], null, (v) => { war = v; }),
       h('label', { htmlFor: 'war' }, 'Was ist wirklich passiert?'), t,
       btn('Merken', () => { if (!war) { say('Tipp erst an, wie es war.'); return; } const text = t.value.trim(); store.patch(alt.id, { war, was: text }); if (klingtNachNot(text)) { app.go('hilfe'); return; } const st = alt.d.stufe;
         fertig({ leichter: ['Der Kopf hatte unrecht.', 'Schreib dir das hinter die Ohren. Er tut es auch, da ist mehr Platz.'], gleich: ['Du wusstest es vorher und hast es trotzdem gemacht.', 'Das ist mehr, als es klingt.'], schwerer: ['Das war viel.', st ? `Beim nächsten Mal darf es kleiner sein, zum Beispiel: „${p.raus[st - 1]}“.` : 'Mach heute etwas Weiches.'], nicht: ['Auch gut.', st ? `Vielleicht war der Schritt zu groß. Kleiner wäre: „${p.raus[st - 1]}“.` : 'Er läuft nicht weg. Der Schritt auch nicht.'] }[war]); }, 'haupt'));
@@ -153,7 +153,7 @@ export function draussen(app, arg) {
     h('div.reihe', {}, btn('Merken', () => { if (stufe === null) { say('Such dir erst einen Schritt aus.'); return; } const text = denk.value.trim(); if (klingtNachNot(text)) { app.go('hilfe'); return; } for (const x of store.all('probe')) if (!x.d.war) store.patch(x.id, { war: 'offen' }); store.add('probe', { id: p.id, stufe, denk: text }); say('Gemerkt. Er drängelt nicht, er fragt nur einmal nach.'); app.home(); }, 'haupt'), btn('Lieber nicht', () => app.home())),
     h('p.leise', {}, 'Wenn dir so etwas große Angst macht, mach es nicht allein. Nimm jemanden mit, dem du vertraust, oder plan es in der Therapie. Dort heißt das Exposition und klappt am besten zu zweit.'));
   const fr = store.all('probe').filter((x) => x.d.war && x.d.war !== 'offen').slice(-6).reverse();
-  if (fr.length) s.add(h('h3', {}, 'Bisher'), ...fr.map((x) => h('div.fund', {}, h('b', {}, PROBE[x.d.id]?.raus[x.d.stufe] || ''), x.d.denk ? h('span', {}, `Gedacht: ${x.d.denk}`) : null, h('span', {}, `Gewesen: ${x.d.was || { leichter: 'leichter als gedacht', gleich: 'wie gedacht', schwerer: 'schwerer', nicht: 'gelassen' }[x.d.war]}`))));
+  if (fr.length) s.add(h('h3', {}, 'Bisher'), ...fr.map((x) => h('div.fund', {}, h('b', {}, PROBE[x.d.id]?.raus[x.d.stufe] || ''), x.d.denk ? h('span', {}, `Gedacht: ${x.d.denk}`) : null, h('span', {}, `Gewesen: ${x.d.was || { leichter: 'leichter als gedacht', gleich: 'wie gedacht', schwerer: 'schwerer als gedacht', nicht: 'gelassen' }[x.d.war]}`))));
 }
 export const offeneProbe = (store, jetzt = Date.now()) => store.all('probe').filter((x) => !x.d.war && !x.d.gefragt && jetzt - x.d.t > 18 * 3600e3).at(-1) || null;
 
