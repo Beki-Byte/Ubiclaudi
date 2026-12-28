@@ -354,7 +354,7 @@ const flows = {
     await p.getByRole('button', { name: 'Einstellungen' }).click(); await p.getByRole('radio', { name: 'English' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'en'); await da(p); await heim(p, /What do you need, Kim/); assert.equal(await p.title(), 'Lean On');
     // Hilfe nach Land, von Hand umstellbar
     await p.evaluate(() => __app.go('hilfe')); await p.getByRole('link', { name: '911' }).waitFor(); await p.shot('400-hilfe-us'); await p.locator('#land').selectOption('TR'); await p.waitForTimeout(600); await da(p); await p.evaluate(() => __app.go('hilfe')); await p.getByRole('link', { name: '112' }).first().waitFor(); await p.shot('401-hilfe-tr');
-    await p.getByLabel('Close').click(); await p.getByRole('button', { name: 'Settings' }).click(); await p.shot('402-einstellungen'); await p.getByRole('radio', { name: 'Deutsch' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'de'); await da(p); await p.home();
+    await p.getByLabel('Close').click(); await p.getByRole('button', { name: 'Settings' }).click(); await p.shot('402-einstellungen'); await p.getByRole('radio', { name: 'Türkçe' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'tr'); await da(p); await heim(p, /Neye ihtiyacın var, Kim/); await p.shot('403-tuerkisch'); await p.getByRole('button', { name: 'Ayarlar' }).click(); await p.getByRole('radio', { name: 'Deutsch' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'de'); await da(p); await p.home();
   },
   async ohne3d() {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' }); const p = await c.newPage();

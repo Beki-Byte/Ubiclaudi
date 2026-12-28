@@ -1,6 +1,6 @@
 import { h, btn, icon, weatherIcon, dateText, timeText } from '../ui.js';
 import { weatherName, DREAMS, NEEDS } from '../content.js';
-import { sprache, zeit } from '../sprache.js';
+import { sprache, zeit, ort } from '../sprache.js';
 import { days, patterns, learned, TOOLS, clockMean, toMin, fromMin, sleptFor } from '../insight.js';
 import { dayKey } from '../store.js';
 
@@ -82,9 +82,9 @@ function schlafbild(nights) {
 function suche(app) {
   const out = h('ul.liste');
   const i = h('input', { type: 'search', id: 'suche', placeholder: 'In deinen Texten suchen', 'aria-label': 'In deinen Texten suchen', oninput: () => {
-    const q = i.value.trim().toLowerCase();
+    const q = i.value.trim().toLocaleLowerCase(ort);
     if (q.length < 2) { out.replaceChildren(); return; }
-    const all = ['mood', 'moment', 'worry', 'gedanke', 'stein', 'schritte', 'bild'].flatMap((k) => app.store.all(k)).map((e) => ({ t: e.d.t, s: [e.d.text, e.d.satz, e.k === 'bild' ? `Sternbild: ${e.d.name}` : ''].filter(Boolean).join(' / ') || [e.d.words?.join(', '), e.d.note].filter(Boolean).join(': ') })).filter((e) => e.s.toLowerCase().includes(q)).sort((a, b) => b.t - a.t).slice(0, 30);
+    const all = ['mood', 'moment', 'worry', 'gedanke', 'stein', 'schritte', 'bild'].flatMap((k) => app.store.all(k)).map((e) => ({ t: e.d.t, s: [e.d.text, e.d.satz, e.k === 'bild' ? `Sternbild: ${e.d.name}` : ''].filter(Boolean).join(' / ') || [e.d.words?.join(', '), e.d.note].filter(Boolean).join(': ') })).filter((e) => e.s.toLocaleLowerCase(ort).includes(q)).sort((a, b) => b.t - a.t).slice(0, 30);
     out.replaceChildren(...(all.length ? all.map((e) => h('li', {}, h('span.leise', {}, dateText(e.t, { day: 'numeric', month: 'long', year: 'numeric' })), h('p', { style: { 'overflow-wrap': 'anywhere' } }, e.s))) : [h('li.leise', {}, 'Nichts gefunden.')]));
   } });
   return h('div', {}, i, out);

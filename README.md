@@ -14,7 +14,8 @@ npm test          # Logik
 npm run check     # Logik, Bau und einmal alles durchklicken
 ```
 
-- `sprachen` Übersetzungen: Der Text im Code ist Deutsch und zugleich der Schlüssel, `sprachen/en.json` hält das Englische dazu, `node e2e/en.mjs` klickt es durch
+- `schrift` Die Buchstaben ş, ğ und İ für die Überschriften, abgeleitet aus Bagel Fat One (SIL OFL 1.1), gebaut mit `schrift/tuerkisch.py`
+- `sprachen` Übersetzungen: Der Text im Code ist Deutsch und zugleich der Schlüssel, `sprachen/en.json` und `sprachen/tr.json` halten das Englische und Türkische dazu, `node e2e/uebersetzt.mjs en` oder `tr` klickt es durch
 - `src/world` Landschaft, Fell, Himmel, Lager (Three.js, eigene Shader)
 - `src/rooms` alles, was man dort tun kann
 - `src/sound.js` Klänge, vollständig berechnet

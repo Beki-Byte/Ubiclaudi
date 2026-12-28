@@ -4,8 +4,9 @@ import { STARS, BILDER, PLANET_TEXT, altaz } from '../sterne.js';
 import { sun } from '../almanac.js';
 
 const ENGLISCH = { beteigeuze: 'Betelgeuse', prokyon: 'Procyon', arktur: 'Arcturus', gemma: 'Alphecca', wega: 'Vega', atair: 'Altair', eltanin: 'Eltanin', plejaden: 'Pleiades', merkur: 'Mercury' };
+const TUERKISCH = { ...ENGLISCH, plejaden: 'Ülker', merkur: 'Merkür', Venus: 'Venüs', Jupiter: 'Jüpiter', Saturn: 'Satürn' }, ANDERS = { en: ENGLISCH, tr: TUERKISCH }[sprache] || {};
 const gross = (k) => k[0].toUpperCase() + k.slice(1);
-export const sternName = (k) => (PLANET_TEXT[k] || !/\d/.test(k) ? ENGLISCH[sprache === 'en' && k] || gross(k) : null);
+export const sternName = (k) => (PLANET_TEXT[k] || !/\d/.test(k) ? ANDERS[k] || gross(k) : null);
 // Linien liegen als flache Liste im Speicher: "stern stern"
 export const linien = (d) => d.l.map((p) => p.split(' '));
 // Jetzt, wenn es dunkel ist. Sonst der nächste dunkle Moment.
@@ -38,8 +39,8 @@ export function sterne(app) {
   function tipp(x, y) {
     const k = nah(x, y);
     if (!k) { if (!malen) world.himmel.shoot?.(world.st.sky.pit, 292 + world.st.sky.yaw); return; }
-    if (malen) { if (PLANET_TEXT[k]) { say(`Das ist ${k}. Planeten wandern, die taugen nicht für Sternbilder.`); return; } sound.pluck(malen.length % 9, 0.35); if (letzter && letzter !== k && malen.length < 40) malen.push([letzter, k]); letzter = k; H.chosen([...malen, [k, k]]); sag(sternName(k) || 'Der ist gut', malen.length ? 'Weiter, oder fertig?' : 'Und jetzt der nächste.'); return; }
-    if (PLANET_TEXT[k]) { H.lines(an); sag(k, PLANET_TEXT[k]); sound.pluck(6, 0.3); return; }
+    if (malen) { if (PLANET_TEXT[k]) { say(`Das ist ${sternName(k)}. Planeten wandern, die taugen nicht für Sternbilder.`); return; } sound.pluck(malen.length % 9, 0.35); if (letzter && letzter !== k && malen.length < 40) malen.push([letzter, k]); letzter = k; H.chosen([...malen, [k, k]]); sag(sternName(k) || 'Der ist gut', malen.length ? 'Weiter, oder fertig?' : 'Und jetzt der nächste.'); return; }
+    if (PLANET_TEXT[k]) { H.lines(an); sag(sternName(k), PLANET_TEXT[k]); sound.pluck(6, 0.3); return; }
     const mein = oben().find((x) => x.b.mein && x.b.l.flat().includes(k)), b = mein?.b || BILDER.find((x) => x.l.flat().includes(k));
     if (b) { zeige(b, false); const n = sternName(k); if (n && n !== b.name) big.textContent = `${n}, ${b.name}`; } else { sag(sternName(k) || 'Ein Stern', 'Einer, der gern für sich steht.'); sound.pluck(5, 0.3); }
   }

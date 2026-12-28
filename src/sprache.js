@@ -34,6 +34,7 @@ export const setLand = (l) => setz('anlehnen-land', l);
 // Einmal geraten, dann dabei bleiben: Beim nächsten Besuch gibt es schon Einträge.
 if (SPRACHEN.length > 1 && lies('anlehnen-sprache') !== sprache) setz('anlehnen-sprache', sprache);
 if (globalThis.document?.documentElement) document.documentElement.lang = sprache;
+if (sprache === 'tr') globalThis.document?.fonts?.load('20px Titel', 'aşğİ').catch(() => {}); // auch für Schilder und Bilder auf Leinwand
 
 // Notruf je Land. Ohne bekanntes Land gibt es keine Nummer, die sicher stimmt.
 export const NOTRUF = { GB: '999', US: '911', CA: '911', AU: '000', NZ: '111', XX: null };
@@ -45,5 +46,5 @@ export const ort = sprache === 'de' ? 'de-DE' : sprache === 'tr' ? 'tr-TR' : ({ 
 export const zeit = (hhmm) => { if (sprache !== 'en') return hhmm; const [h, m] = String(hhmm).split(':').map(Number); return new Date(2000, 0, 1, h, m || 0).toLocaleTimeString(ort, { hour: 'numeric', minute: '2-digit' }).replace(/[\u202f\u00a0]/g, ' '); };
 
 // Setzt einen übersetzten Text zusammen. Die 112 steht im Quelltext für „der Notruf hier“.
-const OHNE = { de: 'den Notruf', en: 'the emergency number', tr: 'acil numarayı' };
+const OHNE = { de: 'den Notruf', en: 'the emergency number', tr: 'acil numara' };
 export const fuellen = (text, a, nr = notruf, s = sprache) => (nr === '112' ? text : text.replace(/\b112\b/g, nr || OHNE[s])).replace(/\{(\d)\}/g, (m, i) => (i < a.length ? String(a[i]) : m));

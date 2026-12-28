@@ -7,10 +7,11 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 const font = (p) => `data:font/woff2;base64,${readFileSync(new URL(`node_modules/${p}`, import.meta.url)).toString('base64')}`;
 const F = {
   FONT_TITLE: '@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2',
+  FONT_TITLE_EXT: '../schrift/titel-tuerkisch.woff2',
   FONT_TEXT: '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2',
   FONT_TEXT_EXT: '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2',
 };
-const SPRACHEN = ['en'], { plugin, nr } = sprachPlugin(SPRACHEN);
+const SPRACHEN = ['en', 'tr'], { plugin, nr } = sprachPlugin(SPRACHEN);
 const { outputFiles } = await build({ plugins: [plugin], define: { __SPRACHEN__: JSON.stringify(['de', ...SPRACHEN]) }, entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2022', write: false, legalComments: 'inline', charset: 'utf8' });
 const js = outputFiles[0].text.replaceAll('</script', '<\\/script');
 let css = readFileSync('src/style.css', 'utf8');

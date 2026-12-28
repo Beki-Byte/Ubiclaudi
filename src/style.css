@@ -1,4 +1,5 @@
 @font-face{font-family:Titel;src:url(FONT_TITLE) format('woff2');font-display:swap}
+@font-face{font-family:Titel;src:url(FONT_TITLE_EXT) format('woff2');font-display:swap;unicode-range:U+011E-011F,U+0130,U+015E-015F}
 @font-face{font-family:Lese;src:url(FONT_TEXT) format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:Lese;src:url(FONT_TEXT_EXT) format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
 :root{color-scheme:dark;--pelz:#2c221e;--pelz2:#3d302a;--pelz3:#544238;--wolle:#f7ead2;--leise:#cdb99c;--ocker:#eab155;--ocker2:#c98a2f;--krapp:#d8694f;--krapp2:#9e3f2e;--salbei:#a9bd87;--tinte:#241a16;--sky:#9ab;
