@@ -24,6 +24,7 @@ npm run check     # Logik, Bau und einmal alles durchklicken
 - `src/world/laeufer.js`, `src/world/reise.js`, `src/world/platz.js`, `src/rooms/reise.js`, `src/proben.js` unterwegs und in der Stadt üben
 - `src/ticks.js`, `src/flicken.js` Karten „Wie ticke ich?“ und gestickte Aufnäher
 - `src/breath.js` Atemführung und Erkennung über Finger oder Bewegungssensor
+- `video/` kurze Hochkant-Videos aus derselben Szene: Drehbuch, Bilder, Ton
 - `src/store.js` Speichern, Abgleich, Verschlüsselung (AES-GCM)
 
 Kein Medizinprodukt. Die Quellen stehen in der App unter Einstellungen.
