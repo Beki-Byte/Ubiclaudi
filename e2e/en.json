@@ -39,7 +39,7 @@
   "/er wird langsamer|führt er|schon ruhig/i": "/slowing down|he leads|calm already/i",
   "/^\\d+\\. .+ \\d{4}: /": "/^\\d+ .+ \\d{4}: /",
   "schon_versucht": "already_tried",
-  "116 111": "988"
+  "getByText('116 111')": "getByText('988', { exact: true })"
  },
  "saetze": {
   "Als Nächstes: Fell": "Next up: Fur",

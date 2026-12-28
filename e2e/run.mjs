@@ -344,6 +344,18 @@ const flows = {
     const docs = await p.evaluate(() => Object.fromEntries(__docs)); assert.ok(JSON.stringify(docs).includes('Warme Socken'));
     const q = await one(docs); await q.home(); assert.equal(await q.evaluate(() => __app.store.one('ich').riese), 'Brumm'); assert.equal(await q.evaluate(() => __app.store.all('moment').length), 1);
   },
+  async sprache() {
+    const heim = (p, r) => p.getByRole('heading', { name: r }).waitFor(), da = (p) => p.waitForFunction(() => globalThis.__app?.world && !document.querySelector('.laden'));
+    // Handy auf Englisch, aber schon deutsche Einträge: bleibt Deutsch
+    const p = await open('sprache', { viewport: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'America/New_York' });
+    await p.getByRole('heading', { name: 'There’s someone lying there.' }).waitFor(); await p.getByRole('radio', { name: 'Deutsch' }).click(); await p.getByRole('button', { name: 'Näher rangehen' }).waitFor(); await da(p); await onboard(p);
+    await p.evaluate(() => { localStorage.removeItem('anlehnen-sprache'); }); await p.reload(); await da(p); await p.home();
+    // Umschalten in den Einstellungen und zurück, Einträge bleiben
+    await p.getByRole('button', { name: 'Einstellungen' }).click(); await p.getByRole('radio', { name: 'English' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'en'); await da(p); await heim(p, /What do you need, Kim/); assert.equal(await p.title(), 'Lean On');
+    // Hilfe nach Land, von Hand umstellbar
+    await p.evaluate(() => __app.go('hilfe')); await p.getByRole('link', { name: '911' }).waitFor(); await p.shot('400-hilfe-us'); await p.locator('#land').selectOption('TR'); await p.waitForTimeout(600); await da(p); await p.evaluate(() => __app.go('hilfe')); await p.getByRole('link', { name: '112' }).first().waitFor(); await p.shot('401-hilfe-tr');
+    await p.getByLabel('Close').click(); await p.getByRole('button', { name: 'Settings' }).click(); await p.shot('402-einstellungen'); await p.getByRole('radio', { name: 'Deutsch' }).click(); await p.waitForFunction(() => document.documentElement.lang === 'de'); await da(p); await p.home();
+  },
   async ohne3d() {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' }); const p = await c.newPage();
     p.on('pageerror', (e) => problems.push(`ohne3d: ${e.message}`));
