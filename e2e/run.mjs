@@ -1,6 +1,7 @@
 // Klickt die ganze Seite durch: node e2e/run.mjs [Bilderordner]
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -270,6 +271,18 @@ const flows = {
   async reise6() {
     const p = await open('reise6', { viewport: { width: 390, height: 844 }, flach: true }); await onboard(p); await p.evaluate(() => __app.go('reise')); await p.getByText('Wohin?').waitFor(); await p.tap('In die Stadt'); await p.tap('Hinreiten'); await p.tap('Anrufen'); await p.tap('Anfangen'); await p.shot('240-flach');
     for (const a of ['Drei Atemzüge', 'Dranbleiben', 'Den Satz ablesen', '„Kann ich das per Mail haben?“', '„Danke, tschüss“']) { await p.tap(a); await p.tap('Weiter'); } await p.getByText('Das war die Probe.').waitFor(); await p.tap('Etwas anderes'); await p.tap('Bus fahren'); await p.tap('Zurück zu ihm'); await p.getByText('Was magst du ausprobieren?').waitFor(); await p.tap('Zurück ins Lager'); await p.home();
+  },
+  async app() {
+    const typ = { html: 'text/html', js: 'text/javascript', png: 'image/png', webmanifest: 'application/manifest+json' };
+    const srv = createServer((q, r) => { const f = q.url.replace(/^\/Ubiclaudi\//, '').split(/[?#]/)[0] || 'index.html'; try { const d = readFileSync(new URL(`../docs/${f}`, import.meta.url)); r.writeHead(200, { 'content-type': typ[f.split('.').pop()] || 'text/plain' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
+    await new Promise((r) => srv.listen(0, r)); const adr = `http://localhost:${srv.address().port}/Ubiclaudi/`;
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' }), p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', (e) => problems.push(`app: ${e.message}`));
+    await p.addInitScript(() => { globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 90); }); await p.goto(`${adr}#probe`);
+    await p.getByRole('button', { name: 'Erst als App installieren' }).click(); await p.getByText('Zum Home-Bildschirm').waitFor(); await p.screenshot({ path: `${out}/300-app.png` }); await p.getByLabel('Schließen').click(); await p.getByRole('button', { name: 'Näher rangehen' }).waitFor(); await p.screenshot({ path: `${out}/301-anfang.png` });
+    const cdp = await c.newCDPSession(p), m = await cdp.send('Page.getAppManifest'); assert.deepEqual(m.errors, []); assert.equal(JSON.parse(m.data).short_name, 'Anlehnen'); assert.deepEqual((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.filter((e) => e.errorId !== 'in-incognito'), []);
+    await p.evaluate(() => navigator.serviceWorker.ready); await p.evaluate(() => { __app.store.setOne('ich', { riese: 'Brumm', name: 'Kim', seit: Date.now() }); __app.store.add('lob', { text: 'Bleibt' }); return __app.store.idle?.(); }); await p.waitForTimeout(1500);
+    srv.closeAllConnections?.(); await new Promise((r) => srv.close(r)); await p.reload(); await p.getByRole('heading', { name: /Was brauchst du/ }).waitFor(); assert.equal(await p.evaluate(() => __app.store.all('lob').length), 1);
+    await p.evaluate(() => __app.go('mich')); await p.getByText(/Durchsucht .* amtliche/).waitFor(); await p.evaluate(() => __app.go('mehr')); await p.getByRole('button', { name: 'So geht es' }).click(); await p.getByText('Die App fängt leer an.').waitFor();
   },
   async haende() {
     const p = await open('haende', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

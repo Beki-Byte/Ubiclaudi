@@ -1,7 +1,10 @@
 {
   "name": "Anlehnen",
   "short_name": "Anlehnen",
+  "id": "./",
+  "description": "Ein ruhiger Ort mit jemandem zum Anlehnen.",
   "lang": "de",
+  "categories": ["lifestyle"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

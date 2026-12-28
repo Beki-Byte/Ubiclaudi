@@ -31,6 +31,7 @@ import { mich } from './rooms/mich.js';
 import { zeigen } from './rooms/zeigen.js';
 import { plan } from './rooms/plan.js';
 import { laternen } from './rooms/laternen.js';
+import { installieren, gehtInstallieren } from './rooms/installieren.js';
 import { reise, draussen, funde, offeneProbe } from './rooms/reise.js';
 import { einrichten, vorne, NAMEN } from './mich.js';
 import { kenne } from './ticks.js';
@@ -43,7 +44,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde, installieren };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -237,7 +238,7 @@ function anfang() {
   room = 'anfang'; world.view('weit'); world.act('sit');
   const page = (kids, focus) => { const el = h('section.anfang', {}, kids); root.replaceChildren(el); (focus || el.querySelector('h1'))?.focus({ preventScroll: true }); };
   const T = (t) => h('h1', { tabIndex: -1 }, t);
-  page([T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } })]);
+  page([T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } }), gehtInstallieren() ? btn('Erst als App installieren', () => installieren(app, () => { leave(); cover(null); root.replaceChildren(); anfang(); }), 'neben', { style: { 'align-self': 'flex-start' } }) : null]);
   function zwei() {
     world.view('kopf'); app.setSound(true); sound.hum();
     const i = h('input', { type: 'text', id: 'sein-name', maxLength: 24, placeholder: 'Sein Name', 'aria-label': 'Sein Name', autocomplete: 'off' });
@@ -252,7 +253,7 @@ function anfang() {
   }
   function vier() {
     world.view('heim');
-    page([T('Gut zu wissen'), h('p', {}, 'Nichts hier zählt mit, ob du jeden Tag kommst. Nichts geht ein, wenn du wegbleibst.'), h('p', {}, 'Was du schreibst, ist nur für dich. In den Einstellungen kannst du es zusätzlich abschließen.'), h('p', {}, 'Tipp ihn ruhig mal an. Und schau, was sich mit der Zeit einfindet.'), btn('Ankommen', () => { store.setOne('ich', { seit: Date.now() }); besuch(); app.applyAll(); app.home(); }, 'haupt', { style: { 'align-self': 'flex-start' } })]);
+    page([T('Gut zu wissen'), h('p', {}, 'Nichts hier zählt mit, ob du jeden Tag kommst. Nichts geht ein, wenn du wegbleibst.'), h('p', {}, 'Was du schreibst, ist nur für dich. In den Einstellungen kannst du es zusätzlich abschließen.'), h('p', {}, 'Tipp ihn ruhig mal an. Und schau, was sich mit der Zeit einfindet.'), btn('Ankommen', () => { store.setOne('ich', { seit: Date.now() }); if (!globalThis.claude) navigator.storage?.persist?.().catch(() => {}); besuch(); app.applyAll(); app.home(); }, 'haupt', { style: { 'align-self': 'flex-start' } })]);
   }
 }
 
@@ -328,7 +329,7 @@ function fallbackWorld() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && started) { if (sound.on) sound.ctx?.resume?.().catch(() => {}); besuch(); if (room === 'home') home(); } });
   // Wer Ton mochte, bekommt ihn mit der ersten Berührung zurück (Browser erlauben ihn vorher nicht).
   addEventListener('pointerdown', () => { if (!store.locked && app.pref('ton', false) && !sound.on) app.setSound(true, false); }, { once: true });
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !globalThis.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
 // Neue Fassung der Seite: Getipptes nicht verlieren (Wörter für das Schloss bleiben draußen).

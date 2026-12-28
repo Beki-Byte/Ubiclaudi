@@ -1,6 +1,7 @@
 import { h, btn, toggle, range, choice, say } from '../ui.js';
 import { SOUNDS, MIXES } from '../content.js';
 import { COATS } from '../world/camp.js';
+import { gehtInstallieren } from './installieren.js';
 
 export function klangraum(app) {
   const { sound, ui, world } = app;
@@ -32,6 +33,7 @@ export function mehr(app) {
     s.add(h('p', {}, 'Niemand sonst soll mitlesen? Mit einem Schlosswort werden alle Einträge verschlüsselt.'), h('p.leise', {}, 'Wichtig: Vergisst du das Wort, kann niemand die Einträge zurückholen.'), a, b, btn('Abschließen', async () => { if (a.value.length < 6) { say('Nimm mindestens sechs Zeichen.'); a.focus(); return; } if (a.value !== b.value) { say('Die beiden Wörter sind verschieden.'); b.focus(); return; } await store.enableLock(a.value); say('Abgeschlossen.'); mehr(app); }));
   }
 
+  if (gehtInstallieren()) s.add(h('h3', {}, 'Als App'), h('p', {}, 'Er kann auch auf deinem Startbildschirm wohnen.'), btn('So geht es', () => app.go('installieren')));
   s.add(h('h3', {}, 'Deine Daten'), h('p', {}, app.whereText()));
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { const n = await store.import(JSON.parse(await file.files[0].text())); app.applyAll(); say(n ? `${n} Einträge übernommen.` : 'Alles davon war schon da.'); } catch { say('Diese Datei konnte ich nicht lesen. Es muss eine Sicherung von hier sein.'); } file.value = ''; } });
   s.add(h('div.reihe', {}, btn('Sicherung speichern', () => app.saveFile(`anlehnen-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store.export()))), btn('Sicherung laden', () => file.click()), file), store.lock ? h('p.leise.klein', {}, 'Die Sicherungsdatei selbst ist nicht verschlüsselt.') : null,

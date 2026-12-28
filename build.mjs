@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { deflateSync } from 'node:zlib';
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 
 const font = (p) => `data:font/woff2;base64,${readFileSync(new URL(`node_modules/${p}`, import.meta.url)).toString('base64')}`;
 const F = {
@@ -18,12 +19,20 @@ mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 // Fassung für claude.ai: dieselbe Seite ohne Verweise auf Dateien daneben
 mkdirSync('dist/artifact', { recursive: true });
-// Nur dort liegt die amtliche Diagnosenliste (ICD-10-GM 2024, BfArM) unverändert bei: Code und Titel, gepackt.
+// Hier und in docs liegt die amtliche Diagnosenliste (ICD-10-GM 2024, BfArM) unverändert bei: Code und Titel, gepackt.
 const icd = readFileSync(new URL('node_modules/icd10-gm/data/icd10gm2024syst_kodes.txt', import.meta.url), 'utf8').trim().split('\n').map((z) => z.split(';')).map((s) => `${s[6]}|${s[8]}`).join('\n');
 const beilage = `<script type="application/octet-stream" id="icd">${deflateSync(icd, { level: 9 }).toString('base64')}</script>`;
 const kopie = html.replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>\n/g, '');
 const i = kopie.lastIndexOf('<script>');
 if (i < 0) throw new Error('Kein Platz für die Beilage gefunden');
 writeFileSync('dist/artifact/index.html', kopie.slice(0, i) + beilage + kopie.slice(i));
-for (const f of ['manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png']) if (existsSync(`static/${f}`)) copyFileSync(`static/${f}`, `dist/${f}`);
+// Fassung für GitHub Pages: zum Installieren, mit Liste, ohne Suchmaschinen
+const j = html.lastIndexOf('<script>'), seite = (html.slice(0, j) + beilage + html.slice(j)).replace(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta name="robots" content="noindex">\n<meta property="og:title" content="Anlehnen">\n<meta property="og:description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta property="og:image" content="https://beki-byte.github.io/Ubiclaudi/icon-512.png">\n');
+if (seite.includes('claude:search')) throw new Error('Suchtext steht noch in der öffentlichen Fassung');
+mkdirSync('docs', { recursive: true });
+writeFileSync('docs/index.html', seite); writeFileSync('docs/.nojekyll', '');
+for (const [ziel, inhalt] of [['dist', html], ['docs', seite]]) {
+  for (const f of ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(`static/${f}`, `${ziel}/${f}`);
+  writeFileSync(`${ziel}/sw.js`, readFileSync('static/sw.js', 'utf8').replace('FASSUNG', createHash('sha256').update(inhalt).digest('hex').slice(0, 10)));
+}
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB`);
