@@ -1,4 +1,4 @@
-// Baut ein Video: [FOLGE=streuner] node video/bau.mjs <Zielordner> [probe] [Einstellungen] [Zeiten für Proben]
+// Baut ein Video: [FOLGE=streuner] node video/bau.mjs <Zielordner> [probe] [Einstellungen] [Zeiten für Proben]; BIS=5 rechnet nur die ersten fünf Bilder
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const dreh = async ([name, e]) => {
   const p = await b.newPage({ viewport: { width: +(process.env.BREITE || 720), height: +(process.env.BREITE || 720) * 16 / 9 } }); p.setDefaultTimeout(0); p.on('pageerror', (x) => console.log('!!', name, x.stack.slice(0, 500)));
   await p.addInitScript(() => { globalThis.requestAnimationFrame = () => 0; }); await p.goto(`file://${ziel}/szene.html`); const a = await p.evaluate((n) => window.bereit(n), name); if (probe) console.log(name, JSON.stringify(a));
   const erst = Math.round(e.von * 25), n = Math.round(e.bis * 25) - erst, t0 = Date.now();
-  const l = probe && zeiten ? zeiten.filter((t) => t >= e.von && t < e.bis).map((t) => Math.round(t * 25) - erst) : probe ? DREH.text.filter((x) => x.von >= e.von && x.von < e.bis).filter((_, i, q) => i === 0 || i === q.length - 1 || q[i].wer === 'er').slice(0, 2).map((x) => Math.round((x.von + 0.95) * 25) - erst) : [...Array(n).keys()];
+  const l = probe && zeiten ? zeiten.filter((t) => t >= e.von && t < e.bis).map((t) => Math.round(t * 25) - erst) : probe ? DREH.text.filter((x) => x.von >= e.von && x.von < e.bis).filter((_, i, q) => i === 0 || i === q.length - 1 || q[i].wer === 'er').slice(0, 2).map((x) => Math.round((x.von + 0.95) * 25) - erst) : [...Array(Math.min(n, +(process.env.BIS || n))).keys()];
   for (const i of l) writeFileSync(`${ziel}/${probe ? `p-${name}-${i}` : String(erst + i).padStart(5, '0')}.jpg`, Buffer.from((await p.evaluate(([k, v]) => window.schuss(k, v), [i, probe])).split(',')[1], 'base64'));
   console.log(name, l.length, 'Bilder', ((Date.now() - t0) / l.length / 1000).toFixed(2), 's je Bild'); await b.close();
 };

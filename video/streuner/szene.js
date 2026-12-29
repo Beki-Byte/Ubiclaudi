@@ -13,16 +13,17 @@ const rede = (t, wer) => DREH.text.find((x) => x.wer === wer && t >= x.von && t 
 // Wo der Hund ist und was er tut. Alles hängt nur an der Zeit, damit jede Einstellung für sich gerechnet werden kann.
 const WEG1 = [[-17.4, 19.6], [-14.6, 15.2]], WEG2 = [[-14.6, 15.2], [-12.6, 14.4], [-10.1, 12.45]];
 export function spiel(t) {
+  const ab = (n) => t > DREH.bilder[n].von - 0.02;   // ab dem ersten Bild dieser Einstellung
   let x, z, ry, p, lauf = 0; const zit = Math.sin(t * 31) * 0.4 * (1 - um(t, 43, 46)); // er friert ein bisschen
   if (t < 5) { const k = Math.min(1, (t + 0.6) / 5.2), q = 1 - (1 - k) ** 1.35; x = WEG1[0][0] + (WEG1[1][0] - WEG1[0][0]) * q; z = WEG1[0][1] + (WEG1[1][1] - WEG1[0][1]) * q; lauf = um(t, 4.9, 4.2); ry = Math.atan2(WEG1[1][0] - WEG1[0][0], WEG1[1][1] - WEG1[0][1]); p = { ...H.steh, neck: 62, head: 26, tail: -30, ohr: 0.6, braue: 0.7 }; p = mischH(p, { ...H.steh, neck: 40, head: -22, tail: -12, ohr: 0.3, braue: 0.6 }, um(t, 4.1, 5)); }
   else if (t < 43.6) {
     x = WEG1[1][0]; z = WEG1[1][1]; ry = 2.32; const hoch = { ...H.steh, neck: 40, head: -22, tail: -12, ohr: 0.3, braue: 0.6 }, schreck = { ...H.steh, y: 0.44, neck: 58, head: -20, ohr: 1, tail: -45, braue: 0.9, vl: [0.33, 0], vr: [0.35, 0] }, neig = { ...hoch, roll: 20, ohr: -0.2, tail: 0 };
     p = mischH(hoch, schreck, um(t, 7.15, 7.4) - um(t, 8.4, 9.1)); p = mischH(p, neig, um(t, 9.1, 9.5)); const zur = um(t, 7.15, 7.45) * 0.5; x -= 0.55 * zur; z += 0.62 * zur; lauf = 0;
     const still = { ...H.sitz, neck: 30, head: 4, ohr: 0.55, tail: 62, braue: 0.9 }, tief = { ...still, neck: 50, head: 30, ohr: 1, braue: 1.15 }, auf = { ...H.sitz, neck: 22, head: -16, ohr: 0.1, tail: 60, braue: 0.7 };
-    p = mischH(p, still, um(t, 10.4, 11.3)); if (t > 12.3) ry = -0.2;                                     // Nahaufnahme: halb zu uns gedreht
+    p = mischH(p, still, um(t, 10.4, 11.3)); if (ab('nah')) ry = -0.2;                                     // Nahaufnahme: halb zu uns gedreht
     p = mischH(p, tief, um(t, 13.4, 14.8) - um(t, 15.8, 16.6)); p = mischH(p, tief, um(t, 18.6, 20) - um(t, 21, 21.9)); p = mischH(p, { ...tief, neck: 60, head: 42 }, um(t, 23.4, 24.8));
-    if (t > 26.4) ry = 2.32; p = mischH(p, auf, um(t, 29.4, 30.6)); if (t > 37.6) { ry = -0.2; p = mischH({ ...auf, neck: 28, head: 8 }, { ...auf, neck: 20, head: 5, roll: -17, ohr: -0.5, braue: 0.35, yaw: 8 }, um(t, 37.9, 38.4)); p = mischH(p, { ...auf, neck: 22, head: 1, ohr: -0.6, braue: 0.1, tail: 48, wag: 0.55 }, um(t, 40.4, 41)); }
-    if (t > 41.6) { ry = 2.32; p = mischH({ ...auf, wag: 0.5, tail: 48, ohr: -0.4, braue: 0.2 }, { ...H.steh, neck: 40, head: 8, wag: 0.6, tail: 20, braue: 0.2 }, um(t, 42.4, 43.4)); }
+    if (ab('auge')) ry = 2.32; p = mischH(p, auf, um(t, 29.4, 30.6)); if (ab('mich')) { ry = -0.2; p = mischH({ ...auf, neck: 28, head: 8 }, { ...auf, neck: 20, head: 5, roll: -17, ohr: -0.5, braue: 0.35, yaw: 8 }, um(t, 37.9, 38.4)); p = mischH(p, { ...auf, neck: 22, head: 1, ohr: -0.6, braue: 0.1, tail: 48, wag: 0.55 }, um(t, 40.4, 41)); }
+    if (ab('platz')) { ry = 2.32; p = mischH({ ...auf, wag: 0.5, tail: 48, ohr: -0.4, braue: 0.2 }, { ...H.steh, neck: 40, head: 8, wag: 0.6, tail: 20, braue: 0.2 }, um(t, 42.4, 43.4)); }
   } else {
     const k = um(t, 43.5, 46.6) * 2, i = Math.min(1, Math.floor(k)), f = k - i, a = WEG2[i], b = WEG2[i + 1]; x = a[0] + (b[0] - a[0]) * f - 0.275 * (1 - Math.min(1, k)); z = a[1] + (b[1] - a[1]) * f + 0.31 * (1 - Math.min(1, k)); lauf = um(t, 43.5, 43.9) * um(t, 46.7, 46.2);
     ry = 2.32 - um(t, 46, 47.4) * 1.75; p = { ...H.steh, neck: 42, head: 10, wag: 0.6, tail: 18, braue: 0.2 }; p = mischH(p, { ...H.lieg, neck: 38, head: 6, wag: 0.3, braue: 0.15 }, um(t, 46.9, 48)); p = mischH(p, { ...H.lieg, neck: 30, head: -18, yaw: -28, wag: 0.55, braue: 0.1, ohr: -0.2 }, um(t, 53.6, 54.2)); p = mischH(p, { ...H.lieg, y: 0.165, neck: 88, head: 22, yaw: 10, wag: 0.12, ohr: 0.35 }, um(t, 55.9, 57));
