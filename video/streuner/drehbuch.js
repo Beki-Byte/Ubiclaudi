@@ -18,7 +18,7 @@ export const DREH = {
     nah: { von: 12.4, bis: 26.4, uhr: T, wetter: regen, fest: [540, 330], kamera: { p: [-17.4, 1.9, 21.5], t: [-14.8, 1.6, 15.5], tt: [-14.75, 1.85, 15.5], wide: 4, tall: 2.7 }, zoom: 0.009 },
     auge: { von: 26.4, bis: 37.6, uhr: T, wetter: regen, auge: [29.2, 99], fest: [540, 300], kamera: { p: [-18, 3, 32], t: [-12.4, 3.3, 10], tt: [-12.5, 3.3, 11], wide: 9, tall: 9 }, zoom: 0.008 },
     mich: { von: 37.6, bis: 41.6, uhr: T, wetter: regen, auge: [37, 99], fest: [540, 330], kamera: { p: [-17.4, 1.9, 21.5], t: [-14.8, 1.6, 15.5], tt: [-14.75, 1.85, 15.5], wide: 4, tall: 2.4 }, zoom: 0.012 },
-    platz: { von: 41.6, bis: 50.9, uhr: T, wetter: regen, auge: [41.6, 47.6], fest: [540, 330], kamera: { p: [-13, 3.4, 32], t: [-10.5, 3, 8], tt: [-11.7, 3.3, 11], wide: 14, tall: 10 }, zoom: 0.012 },
+    platz: { von: 41.6, bis: 50.9, uhr: T, wetter: regen, auge: [41.6, 47.6], fest: [540, 330], kamera: { p: [-13, 3.4, 32], t: [-10.5, 3, 8], tt: [-10.1, 3.5, 11], wide: 16, tall: 13 }, zoom: 0.016 },
     ruhe: { von: 50.9, bis: 60.6, uhr: T, wetter: [0.75, -0.15], fest: [540, 330], kamera: { p: [-10.4, 2.9, 32], t: [-10, 2.2, 10], tt: [-10.2, 2.3, 12], wide: 10, tall: 6.4 }, zoom: 0.008 },
   },
 };

@@ -40,6 +40,7 @@ window.bereit = async (name) => {
     o.material.vertexShader = o.material.vertexShader.replace('uniform vec3 uTwitch;', 'uniform vec3 uTwitch; uniform float uPfote;').replace('* uTwitch.z; return o; }', '* uTwitch.z; { vec3 a = vec3(-4.6, 1.1, 5.2), b = vec3(-7.4, .85, 10.2) - a, q = p - a; float h = clamp(dot(q, b) / dot(b, b), 0., 1.2); float m = smoothstep(.12, .75, h) * smoothstep(2.3, 1.45, length(q - b * min(h, 1.))); o += vec3(2.3, .35 * sin(uPfote * 3.1416), .55) * m * uPfote; } return o; }'); if (!o.material.vertexShader.includes('uPfote * 3.1416')) throw new Error('Pfote nicht gefunden'); o.material.needsUpdate = true; });
   Object.assign(w.VIEWS.heim, { pt: undefined }, e.kamera); w.clock(new Date(e.uhr + 'Z').getTime()); w.inner(...e.wetter); w.view('heim'); w.act('stand'); w.guests.show([]);
   w.onFrame(() => { const t = e.jetzt ?? e.von, s = spiel(t); weg.forEach((o) => { o.visible = false; }); U.uFire.value = 0; pfote.value = um(t, 42, 44.2); hund.root.position.set(s.x, groundAt(s.x, s.z) - 0.02, s.z); hund.root.rotation.y = s.ry; fleck.position.set(s.x, groundAt(s.x, s.z) + 0.04, s.z); fleck.rotation.z = s.ry; hund.pose(s.p, { t, blinz: s.blinz }); });
+  if (e.auge?.[0] <= e.von) w.eye(0.78); // schon wach, wenn die Einstellung beginnt
   for (let i = 0; i < 16; i++) w.renderOnce(0.5);
   return ['nose', 'head', 'crown'].map((n) => w.anchor[n].toArray().map((x) => +x.toFixed(1)));
 };
