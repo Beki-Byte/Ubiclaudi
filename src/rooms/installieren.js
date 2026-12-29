@@ -23,5 +23,5 @@ export function installieren(app, zurueck) {
   const knopf = () => platz.replaceChildren(...(frage ? [btn('Jetzt installieren', async () => { const f = frage; frage = null; await f.prompt(); await f.userChoice; knopf(); }, 'haupt')] : []));
   wartet.add(knopf); app.onLeave(() => wartet.delete(knopf)); knopf();
   s.add(h('p', {}, 'Dann liegt er auf deinem Startbildschirm, füllt das ganze Bild und ist auch ohne Internet da.'), platz, h('p', {}, kopf), h('ol.liste', {}, schritte.map((t) => h('li', {}, t))),
-    g === 'ios' || g === 'drin' ? h('p.leise', {}, store.one('ich')?.seit ? 'Die App fängt leer an. Speichere vorher unter Einstellungen eine Sicherung und lade sie dort wieder.' : 'Am besten installierst du zuerst und richtest danach alles ein. Die App fängt nämlich leer an.') : null);
+    g === 'ios' || g === 'drin' ? h('p.leise', {}, store.one('ich')?.seit ? 'Die App fängt leer an. Speichere vorher unter Einstellungen eine Sicherung. In der App tippst du gleich am Anfang auf „Sicherung laden“.' : 'Am besten installierst du zuerst und richtest danach alles ein. Die App fängt nämlich leer an.') : null);
 }

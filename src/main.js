@@ -31,6 +31,7 @@ import { mich } from './rooms/mich.js';
 import { zeigen } from './rooms/zeigen.js';
 import { plan } from './rooms/plan.js';
 import { laternen } from './rooms/laternen.js';
+import { meinung } from './rooms/meinung.js';
 import { hund, hundAntwort } from './rooms/hund.js';
 import { hundStand, hundBeginnt, HINWEIS } from './hund.js';
 import { installieren, gehtInstallieren } from './rooms/installieren.js';
@@ -46,7 +47,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde, installieren, hund };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde, installieren, hund, meinung };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -132,6 +133,11 @@ const app = {
       const a = h('a', { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/json' })), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch { say('Nicht gespeichert.'); }
   },
+  // Eine Sicherung einlesen, zum Beispiel beim Umzug in die installierte App
+  sicherungKnopf(danach) {
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { const n = await store.import(JSON.parse(await file.files[0].text())); app.applyAll(); say(n ? `${n} Einträge übernommen.` : 'Alles davon war schon da.'); danach?.(); } catch { say('Diese Datei konnte ich nicht lesen. Es muss eine Sicherung von hier sein.'); } file.value = ''; } });
+    return [btn('Sicherung laden', () => file.click(), 'neben', danach ? { style: { 'align-self': 'flex-start' } } : {}), file];
+  },
   whereText() {
     if (store.cloud && store.settled) return `Deine Einträge liegen in diesem Browser und privat in deinem Claude-Konto, damit sie auf all deinen Geräten da sind.${store.cloudError ? ' Gerade klappt der Abgleich nicht, er wird von allein nachgeholt.' : ''}`;
     if (!store.localOk) return 'Dieser Browser lässt nichts speichern. Was du schreibst, ist nach dem Schließen weg. Mach dir vorher eine Sicherung.';
@@ -154,6 +160,7 @@ function hinweis() {
   const weg = app.pref('weg', null);
   if (weg && Date.now() - weg.t < 12 * 3600e3) return ['Wieder da?', 'Stein hinlegen', () => app.go('raus')];
   const hd = hundStand(store); if (hd.naechste) return [HINWEIS[hd.naechste], 'Hingucken', () => app.go('hund')];
+  if (!app.pref('meinung', 0) && visitDays(store) >= 7) return ['Du bist schon eine Woche hier. Wie findest du es?', 'Sagen', () => app.go('meinung'), 'Lieber nicht', () => { app.setPref('meinung', 1); home(); }];
   const hr = new Date().getHours();
   if (!app.pref('laterne', 0) && (store.one('mich')?.t || kenne(store.one('ticke') || {}).length > 2)) return ['Er hat sich bewegt.', 'Nachsehen', () => app.go('laternen')];
   const pr = offeneProbe(store); if (pr) return ['Hast du dich draußen getraut? Beide Antworten sind gut.', 'Erzählen', () => { store.patch(pr.id, { gefragt: true }); app.go('draussen', pr); }];
@@ -246,7 +253,7 @@ function anfang() {
   room = 'anfang'; world.view('weit'); world.act('sit');
   const page = (kids, focus) => { const el = h('section.anfang', {}, kids); root.replaceChildren(el); (focus || el.querySelector('h1'))?.focus({ preventScroll: true }); };
   const T = (t) => h('h1', { tabIndex: -1 }, t);
-  page([sprachwahl(), T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } }), gehtInstallieren() ? btn('Erst als App installieren', () => installieren(app, () => { leave(); cover(null); root.replaceChildren(); anfang(); }), 'neben', { style: { 'align-self': 'flex-start' } }) : null]);
+  page([sprachwahl(), T('Da liegt einer.'), h('p', {}, 'Er ist sehr groß und sehr müde. Er will nichts von dir. Er ist einfach da, bei jedem Wetter.'), btn('Näher rangehen', zwei, 'haupt', { style: { 'align-self': 'flex-start' } }), gehtInstallieren() ? btn('Erst als App installieren', () => installieren(app, () => { leave(); cover(null); root.replaceChildren(); anfang(); }), 'neben', { style: { 'align-self': 'flex-start' } }) : null, ...(globalThis.claude ? [] : [h('p.leise', {}, 'Du hast schon Einträge von woanders?'), ...app.sicherungKnopf(() => { if (store.one('ich')?.seit) start(); })])]);
   function zwei() {
     world.view('kopf'); app.setSound(true); sound.hum();
     const i = h('input', { type: 'text', id: 'sein-name', maxLength: 24, placeholder: 'Sein Name', 'aria-label': 'Sein Name', autocomplete: 'off' });

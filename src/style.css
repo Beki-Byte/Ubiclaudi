@@ -76,6 +76,7 @@ h2:focus,h1:focus{outline:none}
 .mini{min-height:44px;padding:6px 16px;font-size:16px}
 .rot{color:#ffb7a4}
 .voll{width:100%}
+a.knopf{display:grid;place-items:center;text-decoration:none}
 input[type=text],input[type=password],input[type=time],input[type=date],input[type=search],textarea,select{width:100%;min-height:50px;padding:12px 16px;border:2px solid var(--pelz3);border-radius:16px;background:#1f1714;font-size:17px}
 textarea{min-height:104px;resize:vertical;line-height:1.45}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ocker)}

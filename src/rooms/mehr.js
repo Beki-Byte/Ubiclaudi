@@ -36,10 +36,10 @@ export function mehr(app) {
 
   if (gehtInstallieren()) s.add(h('h3', {}, 'Als App'), h('p', {}, 'Er kann auch auf deinem Startbildschirm wohnen.'), btn('So geht es', () => app.go('installieren')));
   s.add(h('h3', {}, 'Deine Daten'), h('p', {}, app.whereText()));
-  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { const n = await store.import(JSON.parse(await file.files[0].text())); app.applyAll(); say(n ? `${n} Einträge übernommen.` : 'Alles davon war schon da.'); } catch { say('Diese Datei konnte ich nicht lesen. Es muss eine Sicherung von hier sein.'); } file.value = ''; } });
-  s.add(h('div.reihe', {}, btn('Sicherung speichern', () => app.saveFile(`lean-on-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store.export()))), btn('Sicherung laden', () => file.click()), file), store.lock ? h('p.leise.klein', {}, 'Die Sicherungsdatei selbst ist nicht verschlüsselt.') : null,
+  s.add(h('div.reihe', {}, btn('Sicherung speichern', () => app.saveFile(`lean-on-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store.export()))), ...app.sicherungKnopf()), store.lock ? h('p.leise.klein', {}, 'Die Sicherungsdatei selbst ist nicht verschlüsselt.') : null,
     app.confirmBtn('Alles löschen', 'Wirklich alles löschen', async () => { await store.wipe(); location.reload(); }, 'neben.rot'));
 
+  s.add(h('h3', {}, 'Deine Meinung'), h('p', {}, 'Etwas ist blöd, kaputt oder schön? Sag es.'), btn('Wie findest du es hier?', () => app.go('meinung')));
   s.add(h('h3', {}, 'Was das hier ist'), h('p', {}, 'Ein ruhiger Ort mit ein paar Dingen, die vielen Menschen guttun. Kein Arzt, keine Therapie und kein Ersatz dafür. Wenn es dir länger nicht gut geht, sprich mit jemandem, dem du vertraust.'),
     h('details', {}, h('summary', {}, 'Worauf sich das stützt'), h('ul.liste', {}, QUELLEN.map(([t, q, u]) => h('li', {}, t, ' ', h('a', { href: u, target: '_blank', rel: 'noopener' }, q))), h('li', {}, 'Die Atemzahlen auf dieser Seite sind grobe Schätzungen, keine Messwerte.'))));
 }
