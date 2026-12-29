@@ -52,8 +52,8 @@ export function buildGuests(spots) {
   const seat = [back[4] || spots[0], back[Math.floor(back.length * 0.5)] || spots[1], back[Math.floor(back.length * 0.85)] || spots[2]];
   const birds = seat.map((s, i) => { const b = bird(['#a88660', '#94765a', '#b0906c'][i]); b.position.set(s.p[0], s.p[1] + 0.55, s.p[2]); b.rotation.y = [0.6, -0.7, 0.2][i]; b.scale.setScalar(1.9); b.userData = { y: s.p[1] + 0.55, w: s.w, r: b.rotation.y }; return b; });
   add('spatzen', birds, (t) => birds.forEach((b, i) => { const k = (t * 0.45 + i * 2.1) % 7; const hop = k < 0.4 ? Math.sin((k / 0.4) * PI) * 0.3 : 0; b.position.y = b.userData.y + b.userData.w * 0.65 * U.uBreath.value + hop; b.rotation.y = b.userData.r + Math.round(Math.sin(t * 0.35 + i * 2)) * 0.7; }));
-  const h = put(hare(), -8.4, 15.6, 0.7, 1.15);
-  add('hase', [h], (t) => { h.scale.y = 1.15 * (1 + Math.sin(t * 5) * 0.008); h.rotation.y = 0.7 + Math.sin(t * 0.21) * 0.35; });
+  const h = put(hare(), -5.6, 16.6, -0.5, 1.15);
+  add('hase', [h], (t) => { h.scale.y = 1.15 * (1 + Math.sin(t * 5) * 0.008); h.rotation.y = -0.5 + Math.sin(t * 0.21) * 0.35; });
   const sh = [[-19, -9, 1.9], [-22.5, -12, 0.6], [-16.4, -14, 2.6], [-25.5, -8, 1.2]].map(([x, z, r], i) => put(sheep(i === 3), x, z, r, 1.45));
   add('schafe', sh, (t) => sh.forEach((s, i) => { s.rotation.x = Math.max(0, Math.sin(t * 0.23 + i * 1.9)) * 0.16; }));
   const ig = put(hedgehog(), 6.6, 19.4, -0.5, 1.25);
@@ -107,6 +107,8 @@ export function buildGuests(spots) {
 
   return {
     group: g, reg,
+    // Solange der Streuner ganz hinten sitzt, geht das zweite Schaf ein Stück zur Seite
+    schafWeicht(ja) { const [x, z] = ja ? [-30, -14] : [-22.5, -12]; put(sh[1], x, z, 0.6, 1.45); },
     show(ids) { for (const id in reg) reg[id].h.visible = ids.includes(id); },
     tick(t) { for (const id in reg) if (reg[id].h.visible) reg[id].tick?.(t); },
     // Nächster Gast zu einem Bildschirmpunkt

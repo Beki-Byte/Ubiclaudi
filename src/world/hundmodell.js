@@ -1,7 +1,7 @@
 // Der Streuner: klein, struppig, ein Ohr hängt. Beine folgen den Pfoten (zwei Gelenke je Bein).
 import * as THREE from 'three';
-import { G, merge, propMaterial, mulberry } from '../../src/world/shared.js';
-const rnd = mulberry(11), L = 0.235;
+import { G, merge, propMaterial, mulberry } from './shared.js';
+let rnd = mulberry(11), dicht = 4.2; const L = 0.235;
 const HELL = '#cdbb9d', MITTE = '#b09a7c', DUNKEL = '#6a5443', CREME = '#eadcc0';
 const misch = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const weichM = () => { const m = propMaterial({ double: true }); m.fragmentShader = m.fragmentShader.replace('if(!gl_FrontFacing) n = -n;', ''); return m; };
@@ -17,11 +17,11 @@ function mesh(teile) {
 }
 // Ein Körperteil mit Fell: Mitte, Radien, Anzahl, Länge, Strichrichtung, Farbe je Richtung
 function fell(c, r, zahl, len, flow, farbe, dick = 0.022, frei = null) {
-  const p = [{ geo: G.ball(16), color: misch(farbe([0, 0, 0]), '#54412f', 0.2), at: c, scale: r }], f = new THREE.Vector3(...flow), anz = Math.round(zahl * 4.2);
+  const p = [{ geo: G.ball(16), color: misch(farbe([0, 0, 0]), '#54412f', 0.2), at: c, scale: r }], f = new THREE.Vector3(...flow), anz = Math.round(zahl * dicht);
   for (let i = 0; i < anz; i++) {
     const y = 1 - 2 * (i + 0.5) / anz, s = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd() * 0.5, k = [Math.cos(a) * s, y, Math.sin(a) * s], n = new THREE.Vector3(k[0] / r[0], k[1] / r[1], k[2] / r[2]).normalize(), zaus = rnd() < 0.12 ? 1.5 : 0.7, ort = c.map((v, j) => v + k[j] * r[j] * 0.97), kurz = frei ? frei(ort) : 1; if (kurz < 0.05) continue;
     const d = n.clone().multiplyScalar(0.3).add(f).addScaledVector(n, -f.dot(n) * 0.75).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(zaus)).normalize();
-    p.push({ haar: { p: new THREE.Vector3(...ort), n, d, l: len * (0.6 + rnd() * 0.6) * kurz, w: dick * (0.42 + rnd() * 0.22), dreh: (rnd() - 0.5) * 0.9, farbe: misch(farbe(k), rnd() < 0.5 ? '#f3e6cd' : '#6a5643', rnd() * 0.16) } });
+    p.push({ haar: { p: new THREE.Vector3(...ort), n, d, l: len * (0.6 + rnd() * 0.6) * kurz, w: dick * (0.42 + rnd() * 0.22) * Math.sqrt(4.2 / dicht), dreh: (rnd() - 0.5) * 0.9, farbe: misch(farbe(k), rnd() < 0.5 ? '#f3e6cd' : '#6a5643', rnd() * 0.16) } });
   }
   return p;
 }
@@ -31,7 +31,9 @@ export const HALTUNG = {
   lieg: { y: 0.175, pitch: 0, neck: 48, head: 8, yaw: 0, roll: 0, vl: [0.65, 0.01], vr: [0.62, 0.01], hl: [-0.08, 0], hr: [-0.05, 0], ohr: 0, tail: 78, wag: 0, braue: 0 },
 };
 export const mischH = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, Array.isArray(a[n]) ? a[n].map((v, i) => v + (b[n][i] - v) * k) : a[n] + (b[n] - a[n]) * k]));
-export function baueHund() {
+// strähnen: wie dicht das Fell ist (im Video 4.2, in der App weniger, damit es flüssig bleibt)
+export function baueHund(straehnen = 4.2) {
+  rnd = mulberry(11); dicht = straehnen;
   const root = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), rad = Math.PI / 180; root.add(body);
   const leib = (k) => (k[1] < -0.35 ? CREME : k[1] > 0.55 ? misch(MITTE, DUNKEL, 0.35) : MITTE);
   body.add(mesh([...fell([0, 0, 0.17], [0.165, 0.185, 0.22], 210, 0.15, [0, -0.45, -0.8], (k) => (k[2] > 0.45 && k[1] < 0.3 ? CREME : leib(k))), ...fell([0, 0.01, -0.08], [0.15, 0.16, 0.25], 200, 0.14, [0, -0.5, -0.8], leib), ...fell([0, 0, -0.27], [0.155, 0.17, 0.16], 170, 0.14, [0, -0.55, -0.7], leib)]));
@@ -45,6 +47,7 @@ export function baueHund() {
   const brauen = [1, -1].map((s) => { const b = new THREE.Group(); b.position.set(s * 0.062, 0.132, 0.108); b.add(mesh(fell([0, 0, 0], [0.03, 0.009, 0.012], 14, 0.036, [s * 0.7, 0.75, 0.1], () => (s < 0 ? '#b99b74' : CREME), 0.011))); head.add(b); return b; });
   const ohren = [1, -1].map((s) => { const o = new THREE.Group(); o.position.set(s * 0.088, 0.135, -0.02); // links steht (mit Knick), rechts hängt
     const f = s > 0 ? MITTE : DUNKEL, u = new THREE.Group(); o.add(mesh(fell([0, 0.05, 0], [0.047, 0.075, 0.022], 60, 0.055, [0, 0.9, -0.1], () => f, 0.014))); u.position.set(0, 0.105, 0); u.add(mesh(fell([0, 0.04, 0], [0.036, 0.06, 0.017], 50, 0.06, [0, 0.95, 0], () => misch(f, '#3b2d24', 0.25), 0.013))); o.add(u); o.u = u; head.add(o); return o; });
+  const tuch = new THREE.Mesh(merge([{ geo: G.torus(0.15, 0.036, 22), color: '#c2452f', at: [0, 0.075, 0.005], rot: [Math.PI / 2 - 0.12, 0, 0] }, { geo: G.cone(3), color: '#c2452f', at: [0, -0.03, 0.185], rot: [Math.PI + 0.25, 0, 0], scale: [0.13, 0.2, 0.035] }, { geo: G.ball(8), color: '#a83a28', at: [0, 0.075, -0.17], scale: 0.05 }]), propMaterial({ double: true })); tuch.visible = false; neck.add(tuch);
   const tail = [], glied = (r, l, n) => { const g = new THREE.Group(); g.add(mesh(fell([0, l / 2, 0], [r, l * 0.62, r], n, 0.13, [0, 0.8, 0], () => MITTE, 0.018))); return g; };
   [[0.035, 0.13, 40], [0.038, 0.13, 46], [0.03, 0.12, 50]].reduce((p, [r, l, n], i) => { const g = glied(r, l, n); g.position.set(0, i ? 0.125 : 0.07, i ? 0 : -0.39); p.add(g); tail.push(g); return g; }, body);
   const bein = (s, vorn) => { const o = new THREE.Group(), u = new THREE.Group(); o.add(mesh(fell([0, -L * 0.42, 0], vorn ? [0.05, 0.14, 0.058] : [0.062, 0.145, 0.085], 60, 0.085, [0, -0.9, -0.3], () => MITTE, 0.018)));
@@ -52,7 +55,7 @@ export function baueHund() {
   const beine = { vl: bein(1, true), vr: bein(-1, true), hl: bein(1, false), hr: bein(-1, false) };
   root.traverse((o) => { o.frustumCulled = false; });
   return {
-    root, head,
+    root, head, tuch,
     pose(p, { t = 0, blinz = 0 } = {}) {
       body.position.y = p.y; body.rotation.x = p.pitch * rad; neck.rotation.x = (p.neck - p.pitch) * rad; head.rotation.set((p.head - p.neck) * rad, p.yaw * rad, p.roll * rad, 'YXZ');
       for (const [n, b] of Object.entries(beine)) {
@@ -61,7 +64,7 @@ export function baueHund() {
         const w = a + k, ky = Hy - Math.cos(w) * L, kz = Hz - Math.sin(w) * L; b.o.position.set(x, Hy, Hz); b.o.rotation.x = w; b.u.position.set(x, ky, kz); b.u.rotation.x = a - k;
       }
       tail.forEach((g, i) => { g.rotation.set(i ? -12 * rad : (-p.tail - p.pitch) * rad, 0, Math.sin(t * 11 - i * 0.7) * p.wag * (i ? 0.45 : 0.6)); });
-      augen.forEach((a) => { a.scale.y = 1 - blinz * 0.93; });
+      augen.forEach((a, i) => { a.scale.y = 1 - blinz * 0.93; a.rotation.z = (i ? -1 : 1) * -0.42 * blinz; for (const g of a.children.slice(1)) g.visible = blinz < 0.6; });      // zu: sanft nach außen geneigt
       brauen.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * p.braue * 0.5; b.position.y = 0.132 + p.braue * 0.006; });
       ohren[0].rotation.set((-8 - p.ohr * 38) * rad, 0, (-16 - p.ohr * 42) * rad); ohren[0].u.rotation.set((22 + p.ohr * 25) * rad, 0, -14 * rad);
       ohren[1].rotation.set(8 * rad, 0, (88 + p.ohr * 28) * rad); ohren[1].u.rotation.set(10 * rad, 0, 62 * rad);

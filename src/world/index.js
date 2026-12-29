@@ -13,6 +13,7 @@ import { buildReise } from './reise.js';
 import { buildDecke, buildStapel, PLATZ, buildFlicken } from './dinge.js';
 import { sun, moonPhase, season } from '../almanac.js';
 import { nacht } from '../sterne.js';
+import { buildHund, PLAETZE } from './hund.js';
 
 // Blickwinkel: von, nach, Bildbreite in Metern, die mindestens zu sehen sein soll (quer / hoch)
 const VIEWS = {
@@ -30,6 +31,7 @@ const VIEWS = {
   zelt:    { p: [8, 3.6, 28], t: [9.9, 1.45, 15.8], wide: 9.5, tall: 6.2, tt: [10, 0.75, 15.8] },
   ort:     { p: [4, 8.5, 56], t: [1, 5.6, 0], wide: 60, tall: 34, tt: [-1, 5, 2] },
   laternen:{ p: [-17, 5.4, 32], t: [-9.6, 5.7, 6], wide: 25, tall: 14, tt: [-9.6, 4.6, 6], pt: [-15, 4.6, 34] },
+  hund:    { p: [0, 3, 30], t: [0, 1, 18], wide: 9, tall: 6.5, tt: [0, 1, 18] },
   himmel:  { p: [-1, 2.6, 34], t: [-2, 13, 0], wide: 26, tall: 17, tt: [-3, 11, 0] },
 };
 const S = THREE.MathUtils.smoothstep;
@@ -51,7 +53,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   const giant = buildGiant({ tufts: small ? 42000 : 64000, step: small ? 0.46 : 0.4 });
   scene.add(giant.group);
   onProgress(0.6); await pause();
-  const clear = [[...CAMP.tent.filter((_, i) => i !== 1), 2.9], [CAMP.fire[0], CAMP.fire[2], 1.7], [CAMP.stage[0], CAMP.stage[2], 1.7], [CAMP.stage[0], CAMP.stage[2] + 2.6, 1.9], [CAMP.stage[0], CAMP.stage[2] + 5.4, 2.4], [CAMP.seat[0], CAMP.seat[2], 0.9], [CAMP.bundles[0], CAMP.bundles[2], 1.2], [CAMP.cairn[0], CAMP.cairn[2], 1.2], [PLATZ[0], PLATZ[2], 1.3], [PLATZ[0], PLATZ[2] + 2.2, 1.5]];
+  const clear = [[...CAMP.tent.filter((_, i) => i !== 1), 2.9], [CAMP.fire[0], CAMP.fire[2], 1.7], [CAMP.stage[0], CAMP.stage[2], 1.7], [CAMP.stage[0], CAMP.stage[2] + 2.6, 1.9], [CAMP.stage[0], CAMP.stage[2] + 5.4, 2.4], ...PLAETZE.slice(2).map((p) => [p.at[0], p.at[1] + 0.9, 1.6]), [CAMP.seat[0], CAMP.seat[2], 0.9], [CAMP.bundles[0], CAMP.bundles[2], 1.2], [CAMP.cairn[0], CAMP.cairn[2], 1.2], [PLATZ[0], PLATZ[2], 1.3], [PLATZ[0], PLATZ[2] + 2.2, 1.5]];
   const land = buildLand({ blades: small ? 46000 : 78000, clear });
   scene.add(land.group);
   onProgress(0.85); await pause();
@@ -63,6 +65,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   scene.add(himmel.group, decke.mesh, stapel.group);
   smoke.material.uniforms.uScale = glowScale;
   const laternen = buildLaternen(); scene.add(...laternen.objs);
+  const hund = buildHund(small); scene.add(...hund.objs);
   const probe = new THREE.Object3D();
 
   // --- Zustand ---
@@ -215,7 +218,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     if (oben) U.uFire.value *= 3.4;
     weather(dt); light();
     people(dt, time);
-    bundles.tick(dt); guests.tick(time); wisps.tick(dt); laternen.tick(dt);
+    bundles.tick(dt); guests.tick(time); wisps.tick(dt); laternen.tick(dt); hund.tick(dt, time, reduced || st.still);
     cairn.tick(dt); stapel.tick(dt); flicken.tick(dt); orte.tick(time); himmel.tick(dt, st.sky ? 292 + st.sky.yaw : 292); alive(dt);
     if (U.uPetOn.value > 0) { let m = 0; for (const p of U.uPet.value) { p.w *= Math.exp(-dt / 5.5); m = Math.max(m, p.w); } if (m < 0.01) U.uPetOn.value = 0; }
     st.eye += (st.eyeTo - st.eye) * Math.min(1, dt * 5);
@@ -254,6 +257,8 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   return {
     st, COATS, CAMP, VIEWS, ORTE, himmel, orte, decke, stapel, flicken, moments, guests, bundles, person,
     onFrame(fn) { calls.add(fn); return () => calls.delete(fn); },
+    // Der Streuner: 0 = noch nicht da, 1 bis 4 = immer näher
+    hund: { set(n) { hund.set(n); guests.schafWeicht(hund.stufe === 1); }, geh(n) { hund.geh(n, reduced || st.still); guests.schafWeicht(n === 1); }, antwort: hund.antwort, blick() { Object.assign(VIEWS.hund, hund.blick()); }, get stufe() { return hund.stufe; }, get unterwegs() { return hund.unterwegs; } },
     view(name) { if (st.view !== name) { st.view = name; st.drag.x = st.drag.y = 0; st.zoom = 1; } },
     // Aufbruch und Rückkehr
     reise: {
@@ -307,6 +312,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
       if (wisps.objs[0].visible && Math.hypot(w.x - x, w.y - y) < 46) return { what: 'traum' };
       const m = moments.pick(project, x, y);
       if (m) return { what: 'licht', id: m };
+      if (hund.pick(project, x, y)) return { what: 'hund' };
       const g = guests.pick(project, x, y);
       if (g) return { what: 'gast', id: g };
       const hit = (o, r, h = 0.8) => { probe.position.set(o[0], h, o[2]); const p = project(probe.position); return Math.hypot(p.x - x, p.y - y) < r; };

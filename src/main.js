@@ -31,6 +31,8 @@ import { mich } from './rooms/mich.js';
 import { zeigen } from './rooms/zeigen.js';
 import { plan } from './rooms/plan.js';
 import { laternen } from './rooms/laternen.js';
+import { hund, hundAntwort } from './rooms/hund.js';
+import { hundStand, hundBeginnt, HINWEIS } from './hund.js';
 import { installieren, gehtInstallieren } from './rooms/installieren.js';
 import { reise, draussen, funde, offeneProbe } from './rooms/reise.js';
 import { einrichten, vorne, NAMEN } from './mich.js';
@@ -44,7 +46,7 @@ const dark = document.getElementById('dunkel');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = new Store(openLocal());
 const sound = new Sound();
-const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde, installieren };
+const ROOMS = { atmen, abgeben, bewegen, schlafen, licht, arbeiten, lager, viel, wetter, rueckblick, mehr, klang: klangraum, morgen, traum, hilfe, kraulen, sortieren, brief, raus, augen, geschichten, orte, sterne, decke, zupfen, stapeln, kleiner, tee, warum, alles, ich, mich, zeigen, plan, laternen, reise, draussen, funde, installieren, hund };
 
 // --- Oberfläche: immer nur eines zur Zeit --------------------------------
 let leavers = [], back = null, room = 'home', watching = null, runde = null;
@@ -112,12 +114,13 @@ const app = {
   applyBundles() { world.bundles.set(offen(store).length); },
   applyStones() { world.stones(store.all('stein').length); },
   applyGuests() { const n = visitDays(store); world.guests.show(GUESTS.filter((g) => g.day <= n).map((g) => g.id)); },
+  applyHund() { if (store.locked || !store.one('ich')?.seit) { world.hund.set(0); return; } if (!globalThis.claude?.use || store.settled || app.ohneKonto) hundBeginnt(store); world.hund.set(Math.max(1, hundStand(store).da)); },
   applyDecke() { world.decke.set(reihen(store)); },
   applyOrt() { world.ort(app.pref('ort', 'steppe')); },
   applyBilder() { world.himmel.own(store.all('bild').map((b) => ({ id: b.id, l: linien(b.d) }))); },
   applyTurm() { if (room !== 'stapeln') world.stapel.set(app.pref('turm', null) || []); },
   applyFlicken(neu) { const d = store.one('ticke') || {}; world.flicken.set([...kenne(d), ...kenne(d, 'mal')].map((k) => k.id), neu); },
-  applyNeu() { app.applyMich(); app.applyFlicken(); app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); },
+  applyNeu() { app.applyMich(); app.applyFlicken(); app.applyDecke(); app.applyOrt(); app.applyBilder(); app.applyTurm(); app.applyHund(); },
   applyAll() { app.applyNeu(); app.applyWeather(); app.applyMoments(); app.applyBundles(); app.applyStones(); app.applyGuests(); app.setCoat(store.one('ich')?.mantel || 'rost', false); world.dream(dreamWaits()); },
   applyTraum() { world.dream(dreamWaits()); },
   setCoat(k, keep = true) { world.person.setCoat(world.COATS[k] || world.COATS.rost); if (keep) store.setOne('ich', { mantel: k }); },
@@ -150,6 +153,7 @@ function hinweis() {
   if (p) return [`Er hat Post für dich. Sie ist vom ${dateText(p.d.t, { day: 'numeric', month: 'long' })}.`, 'Öffnen', () => app.go('brief')];
   const weg = app.pref('weg', null);
   if (weg && Date.now() - weg.t < 12 * 3600e3) return ['Wieder da?', 'Stein hinlegen', () => app.go('raus')];
+  const hd = hundStand(store); if (hd.naechste) return [HINWEIS[hd.naechste], 'Hingucken', () => app.go('hund')];
   const hr = new Date().getHours();
   if (!app.pref('laterne', 0) && (store.one('mich')?.t || kenne(store.one('ticke') || {}).length > 2)) return ['Er hat sich bewegt.', 'Nachsehen', () => app.go('laternen')];
   const pr = offeneProbe(store); if (pr) return ['Hast du dich draußen getraut? Beide Antworten sind gut.', 'Erzählen', () => { store.patch(pr.id, { gefragt: true }); app.go('draussen', pr); }];
@@ -196,6 +200,9 @@ function home() {
       note ? h(`div.hinweis${note[3] ? '.zwei' : ''}`, {}, h('span', {}, note[0]), btn(note[1], note[2], 'mini'), note[3] ? btn(note[3], note[4], 'mini') : null) : null, q,
       h('nav.wahl', { 'aria-label': 'Was brauchst du' }, vorne(app.mich, world.flach).map((n) => btn(NAMEN[n], go(n), '')), btn('Noch mehr', go('alles'), ''), btn('Zu viel gerade', go('viel'), 'viel'))));
   root.replaceChildren(el);
+  // Hochkant: Reichen die Knöpfe hoch hinauf, rutscht das Bild mit, damit Feuer, Figur und Hund zu sehen bleiben
+  const unten = root.querySelector('.fuss'), f = () => { const W = innerWidth, H = innerHeight; world.sheet(H > W * 1.2 ? Math.min(0.32, Math.max(0, (H / 2 + W * 0.21 - unten.firstElementChild.getBoundingClientRect().top) * 2 / H)) : 0); };
+  watching = new ResizeObserver(f); watching.observe(unten);
   q.focus({ preventScroll: true });
 }
 
@@ -219,6 +226,7 @@ function tap(x, y) {
   if (p.what === 'traum') app.go('traum');
   else if (p.what === 'licht') app.go('licht', p.id);
   else if (p.what === 'gast') gast(app, p.id);
+  else if (p.what === 'hund') { const s = hundStand(store); if (s.naechste || (s.da === 4 && !s.name)) app.go('hund'); else hundAntwort(app); }
   else if (p.what === 'buendel') app.go('abgeben');
   else if (p.what === 'steine') app.go('raus');
   else if (p.what === 'lager') app.go('lager');
@@ -262,12 +270,12 @@ function besuch() {
   if (store.all('visit').some((v) => dayKey(v.d.t) === dayKey())) return;
   store.add('visit');
   const n = visitDays(store), g = GUESTS.find((x) => x.day === n);
-  app.applyGuests(); world.dream(dreamWaits());
+  app.applyGuests(); app.applyHund(); world.dream(dreamWaits());
   if (g) setTimeout(() => say(`${g.name}: neu hier. ${g.line}`, 7000), 1800);
 }
 
 function schloss() {
-  leave(); room = 'schloss'; app.applyMich(); back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0); world.flicken.set([]); world.decke.set([]); world.himmel.own([]);
+  leave(); room = 'schloss'; app.applyMich(); back = null; app.dim(0); cover(null); world.view('kopf'); world.act('sit'); world.moments.set([]); world.bundles.set(0); world.hund.set(0); world.flicken.set([]); world.decke.set([]); world.himmel.own([]);
   const i = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': 'Schlosswort', placeholder: 'Dein Schlosswort' });
   const msg = h('p', { role: 'alert' });
   const ok = btn('Aufschließen', async () => { ok.disabled = true; ok.textContent = 'Moment …'; const r = await store.unlock(i.value); ok.disabled = false; ok.textContent = 'Aufschließen'; if (!r) { msg.textContent = 'Das war es nicht. Versuch es noch einmal.'; i.select(); } }, 'haupt', { style: { 'align-self': 'flex-start' } });
@@ -293,7 +301,7 @@ function fallbackWorld() {
   requestAnimationFrame(loop);
   const no = () => {};
   const dinge = { set: no, hold: no, move: no, drop: no, fall: no, wobble: no, onLand: no }, him = { own: no, lines: no, chosen: no, shoot: no, dirs: [], names: [] };
-  return { flach: true, reise: { los: () => null, ende: no, neu: no, foto: no }, ruhe: no, laternen: { start: no, stop: no, los: no, pick: () => null, blink: no }, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
+  return { flach: true, hund: { set: no, geh: no, antwort: no, blick: no }, reise: { los: () => null, ende: no, neu: no, foto: no }, ruhe: no, laternen: { start: no, stop: no, los: no, pick: () => null, blink: no }, flicken: dinge, decke: dinge, stapel: dinge, himmel: him, ort: no, sky: no, skyDrag: no, skyLook: no, starAt: () => null, planeX: () => 0, lift: no, flare: no, twitch: no, st: { now: { gloom: 0, cloud: 0, fog: 0, wind: 0.3, rain: 0 }, breath: 0 }, COATS: { rost: '#a24c3c' }, moments: { set: no, mark: no }, guests: { show: no }, bundles: { set: no }, stones: no, pet: () => null, petEnd: no, person: { setCoat: no }, onFrame: (f) => { calls.add(f); return () => calls.delete(f); }, view: no, sheet: no, drag: no, zoom: no, inner: no, breathe: no, eye: no, clock: no, dream: no, act: no, pick: () => null, daylight: () => 1 };
 }
 
 (async () => {
@@ -312,7 +320,7 @@ function fallbackWorld() {
   const begin = () => { if (started) return; started = true; start(); load.style.opacity = 0; setTimeout(() => load.remove(), 900); hot(); };
   const known = store.locked || store.one('ich')?.seit;
   cloud.then((c) => {
-    if (!c) { begin(); return; }
+    if (!c) { app.ohneKonto = true; begin(); return; }
     store.on((w) => { if (w === 'cloud' && store.settled) begin(); });
     store.connect(c);
   });

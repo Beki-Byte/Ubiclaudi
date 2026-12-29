@@ -30,7 +30,7 @@ const i = kopie.lastIndexOf('<script>');
 if (i < 0) throw new Error('Kein Platz für die Beilage gefunden');
 writeFileSync('dist/artifact/index.html', kopie.slice(0, i) + beilage + kopie.slice(i));
 // Fassung für GitHub Pages: zum Installieren, mit Liste, ohne Suchmaschinen
-const j = html.lastIndexOf('<script>'), seite = (html.slice(0, j) + beilage + html.slice(j)).replace(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta name="robots" content="noindex">\n<meta property="og:title" content="Lean On">\n<meta property="og:description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta property="og:image" content="https://beki-byte.github.io/Ubiclaudi/icon-512.png">\n');
+const j = html.lastIndexOf('<script>'), seite = (html.slice(0, j) + beilage + html.slice(j)).replace(/<meta name="claude:search"[^>]*>\n/, '<meta name="description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta name="robots" content="noindex">\n<meta property="og:title" content="Lean On">\n<meta property="og:description" content="Ein ruhiger Ort mit jemandem zum Anlehnen.">\n<meta property="og:image" content="https://beki-byte.github.io/lean_on/icon-512.png">\n');
 if (seite.includes('claude:search')) throw new Error('Suchtext steht noch in der öffentlichen Fassung');
 mkdirSync('docs', { recursive: true });
 writeFileSync('docs/index.html', seite); writeFileSync('docs/.nojekyll', '');

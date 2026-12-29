@@ -4,7 +4,7 @@ import { groundAt } from '../../src/world/land.js';
 import { U } from '../../src/world/shared.js';
 import * as THREE from 'three';
 import { DREH } from './drehbuch.js';
-import { baueHund, HALTUNG as H, mischH } from './hund.js';
+import { baueHund, HALTUNG as H, mischH } from '../../src/world/hundmodell.js';
 const B = 1080, HO = 1920, FPS = 25, bild = Object.assign(document.createElement('canvas'), { width: B, height: HO }), g = bild.getContext('2d'); g.imageSmoothingQuality = 'high';
 const weich = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, um = (t, a, b) => weich((t - a) / (b - a)), v = new THREE.Vector3(), pfote = { value: 0 }, GR = 1.6;
 let w, e, hund, fleck, weg = [];

@@ -46,11 +46,12 @@ async function open(name, { flach, ...opts }) {
   p.home = () => p.getByRole('heading', { name: /Was brauchst du/ }).waitFor();
   return p;
 }
-async function onboard(p, shots) {
+async function onboard(p, shots, hund) {
   if (shots) await p.shot('00-anfang');
   await p.tap('Näher rangehen'); await p.getByLabel('Sein Name').fill('Brumm'); if (shots) await p.shot('01-name');
   await p.tap('So heißt er'); await p.getByRole('radio', { name: 'moosgrün' }).click(); await p.getByLabel('Dein Name').fill('Kim'); if (shots) await p.shot('02-mantel');
   await p.tap('Einziehen'); if (shots) await p.shot('03-gut'); await p.tap('Ankommen'); await p.home();
+  if (!hund) await p.evaluate(() => { __app.store.setOne('hund', { da: 4, name: 'Flocke' }); __app.applyHund(); __app.home(); });      // sein Weg hat einen eigenen Test
 }
 const seed = (p) => p.evaluate(() => {
   const s = __app.store, D = 864e5, now = Date.now(); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
@@ -244,6 +245,18 @@ const flows = {
     await p.tap('Eigene Laterne'); await p.getByLabel('Satz für die Laterne').fill('Ich will sterben'); await p.tap('Soll weg'); await p.tap('Menschen erreichen'); await p.getByText('116 111').waitFor(); await p.getByLabel('Schließen').click(); await p.home(); await p.waitForTimeout(800); await p.shot('195-zurueck'); await p.tap('Noch mehr'); await p.getByRole('button', { name: /^Laternen/ }).click(); await p.getByText('Da oben ist noch dein Platz.').waitFor(); await p.tap('Runterklettern'); await p.home();
     await p.setViewportSize({ width: 1194, height: 834 }); await p.evaluate(() => __app.go('laternen')); await p.waitForTimeout(7000); await p.shot('196-quer');
   },
+  async hund() {
+    const p = await open('hund', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await onboard(p, false, true);
+    const tag = (n) => p.evaluate((n) => { const s = __app.store; for (let i = s.all('visit').length; i < n; i++) s.add('visit', { t: Date.now() - (40 - i) * 864e5 }); __app.applyAll(); __app.home(); }, n), stand = () => p.evaluate(() => [__app.store.one('hund').da || 0, __app.world.hund.stufe]);
+    await p.getByText('Ganz weit hinten sitzt etwas Kleines.').waitFor(); assert.deepEqual(await stand(), [0, 1]); await p.shot('230-tag1'); await p.tap('Hingucken'); await p.getByText('Da hinten sitzt etwas').waitFor(); await p.tap('Hand hinhalten'); await p.getByText('Der Kleine duckt sich. Aber er läuft nicht weg.').first().waitFor(); await p.shot('231-weit'); await p.tap('Zurück'); await p.home(); assert.equal(await p.getByText('Ganz weit hinten sitzt etwas Kleines.').count(), 0);
+    await tag(2); assert.equal(await p.getByText('Ganz weit hinten sitzt etwas Kleines.').count(), 0);
+    await tag(3); await p.getByText('Der Kleine sitzt heute näher.').waitFor(); await p.tap('Hingucken'); assert.equal(await p.evaluate(() => __app.world.hund.unterwegs), true); await p.waitForTimeout(1500); await p.shot('232-laeuft'); await p.waitForFunction(() => !__app.world.hund.unterwegs); await p.tap('Hand hinhalten'); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/hund-233-naeher.png` }); await p.tap('Zurück'); await p.home();
+    await tag(5); await p.tap('Hingucken'); await p.getByText('Er sitzt am Feuer').waitFor(); await p.shot('234-feuer'); await p.tap('Zurück'); await p.home();
+    await tag(7); await p.shot('235-tag7'); await p.tap('Hingucken'); await p.getByText('Er bleibt').waitFor(); await p.shot('236-bleibt'); await p.getByLabel('Wie heißt er?').fill('Krümel'); await p.tap('So heißt er'); await p.home(); assert.deepEqual(await stand(), [4, 4]); assert.equal(await p.evaluate(() => __app.store.one('hund').name), 'Krümel');
+    await p.waitForTimeout(500); await p.shot('237-heim');
+    const o = await p.evaluate(() => { const w = __app.world, n = []; for (let y = 200; y < 700; y += 6) for (let x = 0; x < 390; x += 6) { const k = w.pick(x, y); if (k?.what === 'hund') n.push([x, y]); } return n[Math.floor(n.length / 2)]; }); assert.ok(o, 'Hund lässt sich nicht antippen'); await p.touchscreen.tap(...o); await p.getByText('Krümel wedelt im Liegen.').waitFor();
+    await p.tap('Noch mehr'); await p.getByRole('button', { name: /^Krümel/ }).click(); await p.getByRole('heading', { name: 'Krümel' }).waitFor(); assert.equal(await p.getByLabel('Wie heißt er?').inputValue(), 'Krümel'); await p.setViewportSize({ width: 1194, height: 834 }); await p.waitForTimeout(700); await p.shot('238-quer'); await p.tap('Zurück'); await p.home(); await p.shot('239-querheim');
+  },
   async reise1() {
     const p = await open('reise1', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await onboard(p);
     await p.evaluate(() => { __app.setPref('laterne', 1); __app.home(); }); await p.getByText('Der Boden wackelt.').waitFor(); await p.tap('Nachsehen'); await p.getByText('Er steht auf.').waitFor(); await p.waitForTimeout(2500); await p.shot('200-steht'); await p.getByText('Wohin?').waitFor(); await p.shot('201-wohin');
@@ -274,8 +287,8 @@ const flows = {
   },
   async app() {
     const typ = { html: 'text/html', js: 'text/javascript', png: 'image/png', webmanifest: 'application/manifest+json' };
-    const srv = createServer((q, r) => { const f = q.url.replace(/^\/Ubiclaudi\//, '').split(/[?#]/)[0] || 'index.html'; try { const d = readFileSync(new URL(`../docs/${f}`, import.meta.url)); r.writeHead(200, { 'content-type': typ[f.split('.').pop()] || 'text/plain' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
-    await new Promise((r) => srv.listen(0, r)); const adr = `http://localhost:${srv.address().port}/Ubiclaudi/`;
+    const srv = createServer((q, r) => { const f = q.url.replace(/^\/lean_on\//, '').split(/[?#]/)[0] || 'index.html'; try { const d = readFileSync(new URL(`../docs/${f}`, import.meta.url)); r.writeHead(200, { 'content-type': typ[f.split('.').pop()] || 'text/plain' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
+    await new Promise((r) => srv.listen(0, r)); const adr = `http://localhost:${srv.address().port}/lean_on/`;
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' }), p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', (e) => problems.push(`app: ${e.message}`));
     await p.addInitScript(() => { globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 90); }); await p.goto(`${adr}#probe`);
     await p.getByRole('button', { name: 'Erst als App installieren' }).click(); await p.getByText('Zum Home-Bildschirm').waitFor(); await p.screenshot({ path: `${out}/300-app.png` }); await p.getByLabel('Schließen').click(); await p.getByRole('button', { name: 'Näher rangehen' }).waitFor(); await p.screenshot({ path: `${out}/301-anfang.png` });
