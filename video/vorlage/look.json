@@ -1,0 +1,13 @@
+{
+  "hell": "#ffe9b8",
+  "glanz": "#ffb54d",
+  "kante": "#b4501c",
+  "dunkel": "#0e1226",
+  "oben": 300,
+  "unten": 480,
+  "fps": 25,
+  "art": "fade",
+  "uebergang": 0.4,
+  "start": 2.2,
+  "ende": 2.4
+}

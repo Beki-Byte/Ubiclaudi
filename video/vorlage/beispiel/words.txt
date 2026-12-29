@@ -1,0 +1,15 @@
+# Zeilen mit # werden übersprungen.
+START
+Too much?
+
+TEXT
+Too loud. / Zu laut.
+Too quiet. / Zu leise.
+Too soft. / Zu weich.
+
+# NAME ist freiwillig: ein kleines Schild für die ersten Sekunden
+NAME
+The Stray, Episode 1
+
+ENDE
+Stay. / Bleib.
