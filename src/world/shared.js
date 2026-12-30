@@ -66,13 +66,13 @@ export const uniforms = (extra = {}) => ({ ...U, ...extra });
 // Ein Material für alle Gegenstände: Farbe pro Ecke, Licht wie überall.
 export function propMaterial(opts = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: uniforms({ uGlow: { value: opts.glow || 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uFade: { value: 1 } }),
+    uniforms: uniforms({ uGlow: { value: opts.glow || 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uFade: { value: 1 }, uSchnee: { value: opts.schnee ?? 1 } }),
     side: opts.double ? THREE.DoubleSide : THREE.FrontSide,
     vertexShader: `attribute vec3 color; varying vec3 vC, vN, vP; void main(){ vC = color; vec4 w = modelMatrix * vec4(position,1.);
       vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${LIGHT} uniform float uGlow, uFade; uniform vec3 uTint; varying vec3 vC, vN, vP;
+    fragmentShader: `${LIGHT} uniform float uGlow, uFade, uSchnee; uniform vec3 uTint; varying vec3 vC, vN, vP;
       void main(){ vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 a = vC * uTint;
-      a = mix(a, vec3(.93,.95,1.), smoothstep(.55,.95,n.y) * uSnow * .8 * (1. - uGlow));
+      a = mix(a, vec3(.93,.95,1.), smoothstep(.55,.95,n.y) * uSnow * .8 * uSchnee * (1. - uGlow));
       vec3 c = lit(a, n, vP, .92, shadow(vP)); c = mix(c, a * 1.25, uGlow * uNight); gl_FragColor = vec4(fogged(c, vP), uFade); }`,
   });
 }

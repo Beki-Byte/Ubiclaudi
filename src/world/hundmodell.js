@@ -1,30 +1,32 @@
 // Der Streuner: klein, struppig, ein Ohr hängt. Beine folgen den Pfoten (zwei Gelenke je Bein).
 import * as THREE from 'three';
 import { G, merge, propMaterial, mulberry } from './shared.js';
-let rnd = mulberry(11), dicht = 4.2; const L = 0.235;
+let rnd = mulberry(11), dicht = 4.2, unter = '#54412f', licht = '#f3e6cd', schatten = '#6a5643', stoff = null, zausig = 1; const L = 0.235;
 const HELL = '#cdbb9d', MITTE = '#b09a7c', DUNKEL = '#6a5443', CREME = '#eadcc0';
-const misch = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+export const misch = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 const weichM = () => { const m = propMaterial({ double: true }); m.fragmentShader = m.fragmentShader.replace('if(!gl_FrontFacing) n = -n;', ''); return m; };
 // Fester Körper plus Strähnen: gebogene Blättchen, die das Licht vom Körper übernehmen, damit das Fell weich aussieht
-function mesh(teile) {
+export function mesh(teile) {
   const fest = merge(teile.filter((x) => x.geo)), pos = [...fest.attributes.position.array], nor = [...fest.attributes.normal.array], col = [...fest.attributes.color.array], idx = [...fest.index.array], S = new THREE.Vector3(), P = new THREE.Vector3(), c = new THREE.Color();
   for (const h of teile.filter((x) => x.haar)) {
     const b = pos.length / 3, { p, n, d, l, w, farbe } = h.haar; S.crossVectors(d, n).normalize(); if (h.haar.dreh) S.applyAxisAngle(d, h.haar.dreh);
     for (const [x, t] of [[-1, 0], [1, 0], [-0.8, 0.5], [0.8, 0.5], [0, 1]]) { P.copy(p).addScaledVector(d, l * t).addScaledVector(n, l * 0.3 * t * (1 - t) - l * 0.12 * t * t).addScaledVector(S, x * w); pos.push(P.x, P.y, P.z); nor.push(n.x + d.x * 0.25, n.y + d.y * 0.25, n.z + d.z * 0.25); c.set(farbe).convertLinearToSRGB().multiplyScalar(0.74 + 0.34 * t); col.push(c.r, c.g, c.b); }
     idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return new THREE.Mesh(g, weichM());
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return new THREE.Mesh(g, stoff ? stoff() : weichM());
 }
 // Ein Körperteil mit Fell: Mitte, Radien, Anzahl, Länge, Strichrichtung, Farbe je Richtung
-function fell(c, r, zahl, len, flow, farbe, dick = 0.022, frei = null) {
-  const p = [{ geo: G.ball(16), color: misch(farbe([0, 0, 0]), '#54412f', 0.2), at: c, scale: r }], f = new THREE.Vector3(...flow), anz = Math.round(zahl * dicht);
+export function fell(c, r, zahl, len, flow, farbe, dick = 0.022, frei = null) {
+  const p = [{ geo: G.ball(16), color: misch(farbe([0, 0, 0]), unter, 0.2), at: c, scale: r }], f = new THREE.Vector3(...flow), anz = Math.round(zahl * dicht);
   for (let i = 0; i < anz; i++) {
-    const y = 1 - 2 * (i + 0.5) / anz, s = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd() * 0.5, k = [Math.cos(a) * s, y, Math.sin(a) * s], n = new THREE.Vector3(k[0] / r[0], k[1] / r[1], k[2] / r[2]).normalize(), zaus = rnd() < 0.12 ? 1.5 : 0.7, ort = c.map((v, j) => v + k[j] * r[j] * 0.97), kurz = frei ? frei(ort) : 1; if (kurz < 0.05) continue;
-    const d = n.clone().multiplyScalar(0.3).add(f).addScaledVector(n, -f.dot(n) * 0.75).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(zaus)).normalize();
-    p.push({ haar: { p: new THREE.Vector3(...ort), n, d, l: len * (0.6 + rnd() * 0.6) * kurz, w: dick * (0.42 + rnd() * 0.22) * Math.sqrt(4.2 / dicht), dreh: (rnd() - 0.5) * 0.9, farbe: misch(farbe(k), rnd() < 0.5 ? '#f3e6cd' : '#6a5643', rnd() * 0.16) } });
+    const y = 1 - 2 * (i + 0.5) / anz, s = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd() * 0.5, k = [Math.cos(a) * s, y, Math.sin(a) * s], n = new THREE.Vector3(k[0] / r[0], k[1] / r[1], k[2] / r[2]).normalize(), zaus = (rnd() < 0.12 ? 1.5 : 0.7) * zausig, ort = c.map((v, j) => v + k[j] * r[j] * 0.97), kurz = frei ? frei(ort) : 1; if (kurz < 0.05) continue;
+    const d = n.clone().multiplyScalar(0.3 * (0.4 + 0.6 * zausig)).add(f).addScaledVector(n, -f.dot(n) * 0.75).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(zaus)).normalize();
+    p.push({ haar: { p: new THREE.Vector3(...ort), n, d, l: len * (0.6 + rnd() * 0.6) * kurz, w: dick * (0.42 + rnd() * 0.22) * Math.sqrt(4.2 / dicht), dreh: (rnd() - 0.5) * 0.9 * zausig, farbe: misch(farbe(k), rnd() < 0.5 ? licht : schatten, rnd() * 0.16 * (0.5 + 0.5 * zausig)) } });
   }
   return p;
 }
+// Farben und Dichte für das nächste Tier einstellen, das gebaut wird
+export function pinsel({ saat = 11, straehnen = 4.2, u = '#54412f', l = '#f3e6cd', s = '#6a5643', material = null, zaus = 1 } = {}) { rnd = mulberry(saat); dicht = straehnen; unter = u; licht = l; schatten = s; stoff = material; zausig = zaus; }
 export const HALTUNG = {
   steh: { y: 0.5, pitch: 0, neck: 38, head: 4, yaw: 0, roll: 0, vl: [0.23, 0], vr: [0.23, 0], hl: [-0.29, 0], hr: [-0.27, 0], ohr: 0, tail: 25, wag: 0, braue: 0 },
   sitz: { y: 0.35, pitch: -36, neck: 26, head: 2, yaw: 0, roll: 0, vl: [0.21, 0], vr: [0.23, 0], hl: [-0.03, 0], hr: [-0.01, 0], ohr: 0, tail: 62, wag: 0, braue: 0 },
@@ -33,7 +35,7 @@ export const HALTUNG = {
 export const mischH = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, Array.isArray(a[n]) ? a[n].map((v, i) => v + (b[n][i] - v) * k) : a[n] + (b[n] - a[n]) * k]));
 // strähnen: wie dicht das Fell ist (im Video 4.2, in der App weniger, damit es flüssig bleibt)
 export function baueHund(straehnen = 4.2) {
-  rnd = mulberry(11); dicht = straehnen;
+  pinsel({ straehnen });
   const root = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group(), rad = Math.PI / 180; root.add(body);
   const leib = (k) => (k[1] < -0.35 ? CREME : k[1] > 0.55 ? misch(MITTE, DUNKEL, 0.35) : MITTE);
   body.add(mesh([...fell([0, 0, 0.17], [0.165, 0.185, 0.22], 210, 0.15, [0, -0.45, -0.8], (k) => (k[2] > 0.45 && k[1] < 0.3 ? CREME : leib(k))), ...fell([0, 0.01, -0.08], [0.15, 0.16, 0.25], 200, 0.14, [0, -0.5, -0.8], leib), ...fell([0, 0, -0.27], [0.155, 0.17, 0.16], 170, 0.14, [0, -0.55, -0.7], leib)]));

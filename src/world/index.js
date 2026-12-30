@@ -14,6 +14,7 @@ import { buildDecke, buildStapel, PLATZ, buildFlicken } from './dinge.js';
 import { sun, moonPhase, season } from '../almanac.js';
 import { nacht } from '../sterne.js';
 import { buildHund, PLAETZE } from './hund.js';
+import { buildKatze } from './katze.js';
 
 // Blickwinkel: von, nach, Bildbreite in Metern, die mindestens zu sehen sein soll (quer / hoch)
 const VIEWS = {
@@ -32,6 +33,7 @@ const VIEWS = {
   ort:     { p: [4, 8.5, 56], t: [1, 5.6, 0], wide: 60, tall: 34, tt: [-1, 5, 2] },
   laternen:{ p: [-17, 5.4, 32], t: [-9.6, 5.7, 6], wide: 25, tall: 14, tt: [-9.6, 4.6, 6], pt: [-15, 4.6, 34] },
   hund:    { p: [0, 3, 30], t: [0, 1, 18], wide: 9, tall: 6.5, tt: [0, 1, 18] },
+  katze:   { p: [-8, 3, 30], t: [-8, 1, 18], wide: 9, tall: 6.5, tt: [-8, 1, 18] },
   himmel:  { p: [-1, 2.6, 34], t: [-2, 13, 0], wide: 26, tall: 17, tt: [-3, 11, 0] },
 };
 const S = THREE.MathUtils.smoothstep;
@@ -66,6 +68,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
   smoke.material.uniforms.uScale = glowScale;
   const laternen = buildLaternen(); scene.add(...laternen.objs);
   const hund = buildHund(small); scene.add(...hund.objs);
+  const katze = buildKatze(small, scene);
   const probe = new THREE.Object3D();
 
   // --- Zustand ---
@@ -218,7 +221,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     if (oben) U.uFire.value *= 3.4;
     weather(dt); light();
     people(dt, time);
-    bundles.tick(dt); guests.tick(time); wisps.tick(dt); laternen.tick(dt); hund.tick(dt, time, reduced || st.still);
+    bundles.tick(dt); guests.tick(time); wisps.tick(dt); laternen.tick(dt); hund.tick(dt, time, reduced || st.still); katze.tick(dt, time, reduced || st.still);
     cairn.tick(dt); stapel.tick(dt); flicken.tick(dt); orte.tick(time); himmel.tick(dt, st.sky ? 292 + st.sky.yaw : 292); alive(dt);
     if (U.uPetOn.value > 0) { let m = 0; for (const p of U.uPet.value) { p.w *= Math.exp(-dt / 5.5); m = Math.max(m, p.w); } if (m < 0.01) U.uPetOn.value = 0; }
     st.eye += (st.eyeTo - st.eye) * Math.min(1, dt * 5);
@@ -259,6 +262,8 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
     onFrame(fn) { calls.add(fn); return () => calls.delete(fn); },
     // Der Streuner: 0 = noch nicht da, 1 bis 4 = immer näher
     hund: { set(n) { hund.set(n); guests.schafWeicht(hund.stufe === 1); }, geh(n) { hund.geh(n, reduced || st.still); guests.schafWeicht(n === 1); }, antwort: hund.antwort, blick() { Object.assign(VIEWS.hund, hund.blick()); }, get stufe() { return hund.stufe; }, get unterwegs() { return hund.unterwegs; } },
+    // Die Katze: 0 = noch nicht da, 1 = zwei Augen, 2 = ein Rücken, 3 = auf der Jacke
+    katze: { set: katze.set, farbe: katze.farbe, antwort: katze.antwort, blick() { Object.assign(VIEWS.katze, katze.blick()); }, get stufe() { return katze.stufe; } },
     view(name) { if (st.view !== name) { st.view = name; st.drag.x = st.drag.y = 0; st.zoom = 1; } },
     // Aufbruch und Rückkehr
     reise: {
@@ -313,6 +318,7 @@ export async function createWorld(canvas, { reduced = false, onProgress = () => 
       const m = moments.pick(project, x, y);
       if (m) return { what: 'licht', id: m };
       if (hund.pick(project, x, y)) return { what: 'hund' };
+      if (katze.pick(project, x, y)) return { what: 'katze' };
       const g = guests.pick(project, x, y);
       if (g) return { what: 'gast', id: g };
       const hit = (o, r, h = 0.8) => { probe.position.set(o[0], h, o[2]); const p = project(probe.position); return Math.hypot(p.x - x, p.y - y) < r; };

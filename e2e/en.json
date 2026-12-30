@@ -42,6 +42,7 @@
 "getByText('116 111')": "getByText('988', { exact: true })"
 },
 "saetze": {
+    "Mina schnurrt heimlich.": "Mina is purring in secret.",
 "Als Nächstes: Fell": "Next up: Fur",
 "Als Nächstes": "Next up",
 "Das war es nicht": "That wasn’t it",

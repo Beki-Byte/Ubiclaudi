@@ -42,6 +42,7 @@
 "getByText('116 111')": "getByText('183', { exact: true })"
 },
 "saetze": {
+    "Mina schnurrt heimlich.": "Mina gizlice mırlıyor.",
 "Als Nächstes: Fell": "Sırada: Tüyler",
 "Als Nächstes": "Sırada",
 "Das war es nicht": "Bu değildi",
