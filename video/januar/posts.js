@@ -78,7 +78,7 @@ export const POSTS = {
     shots: [s(0, 3.8, cam([-11.6, 1.9, 21.5], [-12.35, 2.0, 15.5], 3.4), { h: [[0, { ...HS, ohr: 1, braue: 1.1, head: 14, neck: 40, r: 0 }], [2.6, { yaw: 34, head: 0, ohr: 0.4 }]] }), s(3.8, 12, PLATZ, { pfote: (t) => Math.min(1, Math.max(0, (t - 4) / 2)), h: [[0, { b: 'steh', x: -11.0, z: 14.0, r: 2.6, ohr: 0.6, neck: 44, head: -6 }], [6.2, { x: PX, z: PZ, lauf: 1 }, 1.3], [7.3, { lauf: 0, r: -0.5 }, 0.5], [7.9, { ...HL, neck: 50, head: 6 }, 0.8], [9.6, { zu: 1, neck: 70, head: 16 }, 0.8]] })], ton: [[4.0, 'pfote'], [7.9, 'rascheln']] },
   // 20.1. Eine Antwort schreiben
   '01-20': { lang: 14.4, stimmung: 'trocken',
-    extra: [{ art: 'handy', a: 0, e: 12.0, name: 'Mia', uhr: '11:20', h: 600, y: 940, msgs: [{ t: -1, en: 'See you at 3?', de: 'Bis um 3?' }, { t: 11.0, ich: true, en: 'ok', de: 'ok' }], tipp: [[0.6, 'Yes!!! I’m so excited'], [2.0, ''], [2.9, 'Sure, that sounds nice'], [4.4, ''], [5.1, 'Sorry for replying so late'], [6.7, ''], [7.3, 'Okay! See you at 3! :)'], [8.7, 'Okay'], [9.7, 'ok'], [10.95, '']] }],
+    extra: [{ art: 'handy', a: 0, e: 12.0, name: 'Mia', uhr: (t) => { const m = 20 + Math.round(40 * Math.min(1, Math.max(0, (t - 0.8) / 10))); return `${m > 59 ? 12 : 11}:${String(m % 60).padStart(2, '0')}`; }, h: 600, y: 940, msgs: [{ t: -1, en: 'See you at 3?', de: 'Bis um 3?' }, { t: 11.0, ich: true, en: 'ok', de: 'ok' }], tipp: [[0.6, 'Yes!!! I’m so excited'], [2.0, ''], [2.9, 'Sure, that sounds nice'], [4.4, ''], [5.1, 'Sorry for replying so late'], [6.7, ''], [7.3, 'Okay! See you at 3! :)'], [8.7, 'Okay'], [9.7, 'ok'], [10.95, '']] }],
     text: [T(12.1, 14.4, '40 minutes.|One “ok”.', '40 Minuten. Ein „ok“.', { y: 1080 })],
     shots: [zi(0, 14.4, 'handy', { kam: [[0.1, 3.4, -1.07], [0.24, 0.4, -1.1], 31], fahrt: -0.003, katze: (t) => ({ head: 84, zu: t > 5.5 && t < 10.9 ? 1 : 0 }) })], ton: [[0.6, 'tippen', 1.1], [2, 'loeschen', 0.5], [2.9, 'tippen', 1.1], [4.4, 'loeschen', 0.5], [5.1, 'tippen', 1.3], [6.7, 'loeschen', 0.6], [7.3, 'tippen', 1.1], [8.7, 'loeschen', 0.4], [9.7, 'tippen', 0.2], [11, 'senden']] },
   // 21.1. Umarmung
@@ -124,7 +124,7 @@ export const POSTS = {
   // 16.1. Die App: Aufnahmen aus der echten App
   '01-16': { lang: 13, uhr: HERBST, stimmung: 'warm',
     extra: [1, 3, 5, 7].map((n, i) => ({ art: 'bild', src: `app${n}`, a: 2.4 + i * 2, e: 4.4 + i * 2, hart: true, zoom: 0.01, fy: 0.5 })),
-    text: [T(0, 2.3, 'He lives|in your phone.', 'Er wohnt in deinem Handy.', { y: 370 }), ...[1, 3, 5, 7].map((n, i) => T(2.45 + i * 2, 4.35 + i * 2, `Day ${n}`, `Tag ${n}`, { y: 1490, gr: 150 })), T(10.6, 13, 'Free. No streaks.|He just waits.', 'Kostenlos. Ohne Druck. Er wartet einfach.', { y: 370, gr: 100 })],
+    text: [T(0, 2.3, 'He lives|in your phone.', 'Er wohnt in deinem Handy.', { y: 370 }), ...[1, 3, 5, 7].map((n, i) => T(2.45 + i * 2, 4.35 + i * 2, `Day ${n}`, "", { y: 215, gr: 150 })), T(10.6, 13, 'Free. No streaks.|He just waits.', 'Kostenlos. Ohne Druck. Er wartet einfach.', { y: 370, gr: 100 })],
     shots: [s(0, 10.4, NAHH, { h: [[0, { ...HS, wag: 0.6, ohr: -0.2 }], [1.1, { roll: 14 }]] }), s(10.4, 13, PLATZ, { pfote: 1, h: [[0, { ...HL, zu: 1 }]] })], ton: [2.4, 4.4, 6.4, 8.4].map((t) => [t, 'plopp']) },
   // 10.1. Folge 3: Das kleine Licht
   '01-10': { lang: 43.2, uhr: HERBST, stimmung: 'trocken', folge: ['Episode 3: The Little Light', 'Folge 3: Das kleine Licht', 41.2],
