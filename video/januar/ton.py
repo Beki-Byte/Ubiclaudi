@@ -72,9 +72,16 @@ def ger(t, art, d=1.0):
         for j, m in enumerate((12, 16, 19, 24) if art == 'glanz' else (7, 12, 16, 19, 24, 28)): rein(zupf(m), t + j * (.07 if art == 'glanz' else .085), .12, -.2 + j * .1, .7)
     else: raise SystemExit('unbekannt: ' + art)
 for x in P['ton']: ger(*x)
-# Wer spricht, bekommt kleine Laute: Hund hell und hölzern, Katze tief und trocken. Er brummt.
+# Echte Sätze aus stimmen/, sonst kleine Laute: Hund hell und hölzern, Katze tief und trocken. Er brummt.
+import os
+def satz(n):
+    with wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stimmen', n + '.wav')) as f: return np.frombuffer(f.readframes(f.getnframes()), '<i2') / 32768
+stimme = np.zeros((N, 2)); leiser = np.ones(N)
 for s in P['text']:
-    if s['w'] == 'E': rein(summ(min(1.5, s['e'] - s['a'] - .3), [100, 96, 82] if not s.get('sinn') else [92, 88, 104, 96, 80]), s['a'], .36, .1, .35)
+    if s.get('stimme'):
+        x = satz(s['stimme']); i = int(s['a'] * R); x = x[:max(0, N - i)]; p = {'H': .1, 'K': -.1}.get(s['w'], 0); stimme[i:i + len(x)] += np.stack([x * np.sqrt((1 - p) / 2), x * np.sqrt((1 + p) / 2)], 1) * 1.41 * 1.9; hall[i:i + len(x)] += x[:, None] * .1
+        leiser = np.minimum(leiser, 1 - .55 * np.clip((T - s['a'] + .25) / .25, 0, 1) * np.clip((s['a'] + len(x) / R + .3 - T) / .3, 0, 1))
+    elif s['w'] == 'E': rein(summ(min(1.5, s['e'] - s['a'] - .3), [100, 96, 82] if not s.get('sinn') else [92, 88, 104, 96, 80]), s['a'], .27, .1, .35)
     elif s['w'] in 'HK':
         k = s['w'] == 'K'; w = s['en'].split(); t = s['a'] + .02; frage = s['en'].endswith('?'); leiter = (3, 0, 5, 3, 7, 0, 5, 2) if not k else (-9, -12, -7, -9, -5, -12)
         for i, o in enumerate(w):
@@ -89,5 +96,6 @@ while t < L - .5:
     t += MU[1][i % 4]; i += 1
 n = int(1.6 * R); ir = np.stack([z.standard_normal(n), z.standard_normal(n)], 1) * (np.exp(-np.arange(n) / R * 4.6))[:, None]; M = 1 << int(np.ceil(np.log2(N + n)))
 for c in (0, 1): aus[:, c] += np.fft.irfft(np.fft.rfft(hall[:, c], M) * np.fft.rfft(ir[:, c], M), M)[:N] * .013
+aus = aus * leiser[:, None] + stimme
 aus *= (np.clip(T / .02, 0, 1) * np.clip((L - T) / .35, 0, 1))[:, None]; aus = aus / np.abs(aus).max() * .9
 with wave.open(sys.argv[3], 'wb') as f: f.setnchannels(2); f.setsampwidth(2); f.setframerate(R); f.writeframes((aus * 32767).astype('<i2').tobytes())

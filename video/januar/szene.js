@@ -23,7 +23,7 @@ function bahn(k, t, G) {
   return p;
 }
 const zwinker = (t, s) => { const r = Math.floor(t / 2.9 + s), a = (r - s) * 2.9 + 0.5 + ((r * 7.31 + s * 3) % 1) * 1.7; return t > a && t < a + 0.18 ? Math.sin((t - a) / 0.18 * Math.PI) : 0; };
-const spricht = (t, wer) => { const s = post.text?.find((x) => x.w === wer && t >= x.a && t < x.a + dauer(x)); return s ? weich((t - s.a) * 9) * weich((s.a + dauer(s) - t) * 7) : 0; }, dauer = (x) => Math.min(x.e - x.a - 0.3, 0.3 + x.en.length * 0.056);
+const spricht = (t, wer) => { const s = post.text?.find((x) => x.w === wer && t >= x.a && t < x.a + dauer(x)); return !s ? 0 : s.takt ? Math.max(...s.takt.map(([a, b]) => weich((t - s.a - a) * 12) * weich((s.a + b - t) * 10))) : weich((t - s.a) * 9) * weich((s.a + dauer(s) - t) * 7); }, dauer = (x) => x.takt ? x.takt.at(-1)[1] + 0.05 : Math.min(x.e - x.a - 0.3, 0.3 + x.en.length * 0.056);
 function tier(m, p, t, wer) {
   const q = spricht(t, wer); p = { ...p }; p.head += (Math.sin(t * 16) * 2.4 - 1.8) * q; p.y += Math.sin(t * (wer === 'K' ? 2.1 : 4.4)) * 0.0026 + (p.zu > 0.8 ? atem(t) * 0.012 : 0);
   if (p.lauf > 0.01) { const ph = t * 11.5; for (const [n, o] of [['vl', 0], ['hr', 0.25], ['vr', Math.PI], ['hl', Math.PI + 0.25]]) p[n] = [p[n][0] + Math.sin(ph + o) * (wer === 'K' ? 0.09 : 0.15) * p.lauf, Math.max(0, Math.cos(ph + o)) * 0.09 * p.lauf]; p.y += Math.abs(Math.sin(ph)) * 0.022 * p.lauf; }
@@ -78,7 +78,7 @@ function blase(s, t) {
   let [px, py] = s.at || kopf(s.w); const x = Math.max(50 + br / 2, Math.min(B - 90 - br / 2, px)), y = s.unten ? py + 70 + ho / 2 : Math.max(280 + ho / 2, py - 70 - ho / 2);
   g.translate(px, py); g.scale(k, k); g.translate(-px, -py); g.shadowColor = 'rgba(15,12,10,.4)'; g.shadowBlur = 34; g.shadowOffsetY = 8; g.fillStyle = kz ? '#e6e6ee' : '#f7ead2'; g.beginPath(); g.roundRect(x - br / 2, y - ho / 2, br, ho, 48); g.fill(); g.shadowColor = 'transparent';
   const zx = Math.max(x - br / 2 + 74, Math.min(x + br / 2 - 74, px)); const u = s.unten ? -1 : 1; g.beginPath(); g.moveTo(zx - 28, y + u * (ho / 2 - 8)); g.lineTo(px, s.unten ? Math.max(py - 6, y - ho / 2 - 62) : Math.min(py + 6, y + ho / 2 + 62)); g.lineTo(zx + 28, y + u * (ho / 2 - 8)); g.fill();
-  g.fillStyle = kz ? '#5f6076' : '#7a5f4a'; d.forEach((z, i) => g.fillText(z, x, y - ho / 2 + 34 + l.length * 78 + 28 + i * 53)); g.font = '700 64px Lese'; g.fillStyle = kz ? '#22232c' : '#2c221e'; g.textAlign = 'left'; let rest = Math.ceil(s.en.length * Math.min(1, (t - s.a + 0.1) / Math.max(0.2, dauer(s))));
+  g.fillStyle = kz ? '#5f6076' : '#7a5f4a'; d.forEach((z, i) => g.fillText(z, x, y - ho / 2 + 34 + l.length * 78 + 28 + i * 53)); g.font = '700 64px Lese'; g.fillStyle = kz ? '#22232c' : '#2c221e'; g.textAlign = 'left'; let rest = s.takt ? s.takt.reduce((n, [a, b, x]) => n + (t - s.a >= a - 0.06 ? Math.ceil((x.length + 1) * Math.min(1, (t - s.a - a + 0.14) / Math.max(0.2, (b - a) * 0.9))) : 0), 0) : Math.ceil(s.en.length * Math.min(1, (t - s.a + 0.1) / Math.max(0.2, dauer(s))));
   l.forEach((z, i) => { const da = z.length <= rest ? z : z.slice(0, rest).replace(/\S*$/, ''); g.fillText(da, x - g.measureText(z).width / 2, y - ho / 2 + 30 + 39 + i * 78 + 3); rest = Math.max(0, rest - z.length - 1); }); g.restore();
 }
 // Großer Text oben, auch über mehrere Zeilen
