@@ -8,6 +8,7 @@ import { requisite } from './requisiten.js';
 import { baueMenschKopf } from '../katze/menschkopf.js';
 import { baueZimmer } from '../katze/zimmer.js';
 import { baueKueche } from './kueche.js';
+import { baueParty, baueBalkon } from '../silvester/szenen.js';
 import { zeichneExtra } from './tafeln.js';
 import { baueHund, HALTUNG as H, mischH, mesh, pinsel } from '../../src/world/hundmodell.js';
 import { POSES } from '../../src/world/camp.js';
@@ -50,7 +51,7 @@ async function welt() {
 }
 window.stell = async (id, nr) => {
   await Promise.all([document.fonts.load('80px Titel'), document.fonts.load('700 50px Lese'), document.fonts.load('600 40px Lese')]); post = POSTS[id]; HO = post.hoch || 1920; if (bild.height !== HO || bild.width !== B) { bild.width = B; bild.height = HO; } g.imageSmoothingQuality = 'high'; e = post.shots[nr]; e.jetzt = undefined; raum?.frei?.(); raum = null;
-  if (e.zimmer) { raum = e.zimmer === 'kueche' ? baueKueche(innerWidth, innerHeight, e.opt || {}) : baueZimmer(e.zimmer, innerWidth, innerHeight, e.opt || {}); return; }
+  if (e.zimmer) { raum = e.zimmer === 'party' ? baueParty(innerWidth, innerHeight) : e.zimmer === 'balkon' ? baueBalkon(innerWidth, innerHeight, e.opt || {}) : e.zimmer === 'kueche' ? baueKueche(innerWidth, innerHeight, e.opt || {}) : baueZimmer(e.zimmer, innerWidth, innerHeight, e.opt || {}); return; }
   await welt(); Object.assign(w.VIEWS.heim, { pt: undefined }, e.kamera); w.clock(new Date((e.uhr || post.uhr) + 'Z').getTime()); w.inner(...(e.wetter || post.wetter || [0.72, -0.3])); w.act(e.mensch || 'stand'); w.person.setCoat('#a24c3c'); w.eye(0); w.st.zoom = 1; for (let i = 0; i < 16; i++) w.renderOnce(0.5);
 };
 window.schuss = (n, vor) => {

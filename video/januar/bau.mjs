@@ -10,7 +10,7 @@ const los = async (nr) => {
   await auf(); while (offen.length) {
     const { id, i, e, p: post, n } = offen.shift(), erst = Math.round(e.von * 25), t0 = Date.now(); mkdirSync(`${ziel}/${id}`, { recursive: true });
     // Proben: kurz nach jedem Text und in der Mitte
-    const z = probe ? [...new Set([...(post.text || []).map((x) => (x.a + Math.min(x.e, e.bis)) / 2 + 0.2), ...(post.extra || []).map((x) => x.a + 2), (e.von + e.bis) / 2].filter((t) => t >= e.von && t < e.bis - 0.04).map((t) => Math.round(t * 25) - erst))].sort((a, c) => a - c) : [...Array(n).keys()].filter((k) => !existsSync(`${ziel}/${id}/${String(erst + k).padStart(5, '0')}.jpg`));
+    const z = process.env.ZEITEN ? process.env.ZEITEN.split(',').map(Number).filter((t) => t >= e.von && t < e.bis).map((t) => Math.round(t * 25) - erst) : probe ? [...new Set([...(post.text || []).map((x) => (x.a + Math.min(x.e, e.bis)) / 2 + 0.2), ...(post.extra || []).map((x) => x.a + 2), (e.von + e.bis) / 2].filter((t) => t >= e.von && t < e.bis - 0.04).map((t) => Math.round(t * 25) - erst))].sort((a, c) => a - c) : [...Array(n).keys()].filter((k) => !existsSync(`${ziel}/${id}/${String(erst + k).padStart(5, '0')}.jpg`));
     if (!z.length) continue; try { await p.evaluate(([a, c]) => window.stell(a, c), [id, i]); for (const k of z) writeFileSync(`${ziel}/${id}/${String(erst + k).padStart(5, '0')}.jpg`, Buffer.from((await p.evaluate(([k, v]) => window.schuss(k, v), [k, probe])).split(',')[1], 'base64')); } catch (x) { console.log('!!', id, i, x.message.slice(0, 400)); await auf(); }
     console.log(id, i, z.length, 'Bilder', ((Date.now() - t0) / z.length / 1000).toFixed(2));
   } await b.close();

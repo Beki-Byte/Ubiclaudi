@@ -13,6 +13,10 @@ const LANG = (o) => ({ ...o });
 const M1 = { x: -16.4, z: 14.6, r: 0.25 }, DREI = cam([-14.4, 2.3, 26], [-14.25, 2.5, 15], 6.1);
 const W13 = [0.7, 1.4, 2.4, 2.9, 3.3, 3.8, 4.5, 4.8, 5.1, 5.4, 5.7, 6.0];
 export const POSTS = {
+  // 31.12. Silvester geht auch gemütlich
+  '12-31': { lang: 13.2, stimmung: 'warm',
+    text: [T(0, 3.9, 'New Year’s doesn’t have|to look like this.', 'Silvester muss nicht so aussehen.', { y: 290, gr: 100 }), T(5.1, 8.5, 'It can also|look like this.', 'Es kann auch so aussehen.', { y: 290, gr: 116 }), T(9.5, 13.4, 'Happy New Year.|Your way.', 'Frohes neues Jahr. Auf deine Art.', { y: 290, gr: 116 })],
+    shots: [zi(0, 4.0, 'party'), { ...zi(4.0, 8.8, 'balkon', { blick: 'weit' }), schnee: 0.3 }, { ...zi(8.8, 13.2, 'balkon', { blick: 'nah' }), schnee: 0.3 }] },
   // 1.1. Neues Jahr, gleiches Gras
   '01-01': { lang: 11.4, uhr: '2027-01-01T14:35', schneeGrund: 1, stimmung: 'heiter',
     text: [H(0, 2.3, 'New year, new me!', 'Neues Jahr, neues Ich!'), E(3.6, 5.3, null, '', { at: [560, 480] }), H(5.9, 7.6, 'Okay.', 'Okay.'), H(7.8, 11.2, 'New year. Same me.', 'Neues Jahr. Gleiches Ich.')],
