@@ -25,4 +25,4 @@ export const STIMMEN = {"intro": {"wer": "H", "d": 1.35, "t": [[0.0, 1.32, "The 
   "g2b": {"wer": "K", "d": 3.68, "t": [[0.0, 3.65, "can help you understand your fear and deal with it."]]},
   "g3": {"wer": "K", "d": 2.45, "t": [[0.0, 0.98, "Asking for help…"], [1.51, 2.42, "isn’t weakness."]]},
   "e1": {"wer": "K", "d": 1.88, "t": [[0.0, 1.85, "You are not your anxiety."]]},
-  "e2": {"wer": "K", "d": 3.12, "t": [[0.0, 0.69, "That was A."], [1.17, 1.95, "Next letter…"], [2.73, 3.09, "B!"]]}};
+  "e2": {"wer": "K", "d": 1.95, "t": [[0.0, 0.78, "Next letter…"], [1.56, 1.92, "B!"]]}};
