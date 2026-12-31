@@ -1,0 +1,135 @@
+// Szenen für The MentalABC: Bühne mit Buchstaben, Mensch im Zimmer, Tür, Gespräch. Gleiche Form wie das Zimmer: { canvas, bild(t, von), kopf, frei }.
+import * as THREE from 'three';
+import { G, mulberry } from '../../src/world/shared.js';
+import { baueHund, HALTUNG as HH } from '../../src/world/hundmodell.js';
+import { baueKatze, HALTUNG_K as KK } from '../../src/world/katzemodell.js';
+import { baueMenschKopf, HAUT } from '../katze/menschkopf.js';
+import { buehne, dunkel, weichesFell, kasten, bildflaeche, bl } from '../silvester/szenen.js';
+const S = THREE.MathUtils.smoothstep, PI = Math.PI, kugel = (color, at, scale, rot) => ({ geo: G.ball(22), color, at, scale, rot });
+const federn = (d) => (d <= 0 ? 0 : 1 - Math.exp(-d * 7) * Math.cos(d * 15));
+
+// Pralle Buchstaben
+export function buchstabe(z) {
+  const f = new THREE.Shape(), v = (x, y) => new THREE.Vector2(x, y);
+  if (z === 'A') { f.setFromPoints([v(-0.5, 0), v(-0.15, 1), v(0.15, 1), v(0.5, 0), v(0.24, 0), v(0.175, 0.2), v(-0.175, 0.2), v(-0.24, 0)]); f.holes.push(new THREE.Path().setFromPoints([v(-0.105, 0.41), v(0, 0.72), v(0.105, 0.41)])); }
+  else if (z === 'B') { f.moveTo(-0.38, 0); f.lineTo(-0.38, 1); f.lineTo(0.02, 1); f.absarc(0.05, 0.75, 0.25, PI / 2, -PI / 3, true); f.absarc(0.08, 0.29, 0.29, PI / 3, -PI / 2, true); f.lineTo(-0.38, 0); const l = (y, h, r) => { const p = new THREE.Path(); p.moveTo(-0.16, y); p.lineTo(r, y); p.absarc(r, y + h / 2, h / 2, -PI / 2, PI / 2, false); p.lineTo(-0.16, y + h); p.closePath(); f.holes.push(p); }; l(0.2, 0.17, 0.07); l(0.65, 0.14, 0.04); }
+  else { f.absarc(0, 0.5, 0.5, PI * 0.24, PI * 1.76, false); f.absarc(0, 0.5, 0.26, PI * 1.72, PI * 0.28, true); f.closePath(); }
+  const g = new THREE.ExtrudeGeometry(f, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.075, bevelSize: 0.055, bevelOffset: -0.012, bevelSegments: 7, curveSegments: 26 }); g.translate(0, 0, -0.08); return g;
+}
+const tiere = (b) => {
+  const hund = baueHund(); hund.root.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial) { o.material = weichesFell(); o.castShadow = true; } }); b.s.add(hund.root);
+  const katze = baueKatze({ material: weichesFell }); katze.root.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = true; }); b.s.add(katze.root); return { hund, katze };
+};
+const licht = (b, himmel, boden, staerke, sonne = 1.5, farbe = '#fff1dc') => { b.s.add(new THREE.HemisphereLight(dunkel(himmel), dunkel(boden), staerke)); const l = new THREE.DirectionalLight(dunkel(farbe), sonne); l.position.set(-2.2, 3.8, 4.2); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); Object.assign(l.shadow.camera, { left: -3, right: 3, top: 3.4, bottom: -2.4 }); l.shadow.bias = -0.002; l.shadow.normalBias = 0.02; l.shadow.radius = 5; b.s.add(l); return l; };
+const projiziere = (b, o, dy) => (B, HO) => { const q = new THREE.Vector3(); o.getWorldPosition(q); q.y += dy; q.project(b.cam); return [(q.x * 0.5 + 0.5) * B, (0.5 - q.y * 0.5) * HO]; };
+
+// Die Bühne. opt: rufe = Zeiten für A, B, C; solo = ab wann nur der erste Buchstabe bleibt; ende = { weg, neu } für den Schluss
+export function baueBuehne(B, HO, opt) {
+  const b = buehne(B, HO, '#2b8f97', 0.1), { s, cam, stoff, dazu } = b; licht(b, '#fff6e6', '#c98a6a', 2.0, 1.7);
+  // Strahlen hinten, runder Teppich vorn
+  const strahl = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.ShaderMaterial({ uniforms: { w: { value: 0 }, a: { value: new THREE.Color('#ffcf5e') }, c: { value: new THREE.Color('#ffb347') } }, vertexShader: 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float w; uniform vec3 a, c; varying vec2 q; void main(){ float k = atan(q.y, q.x) + w; float d = length(q); float m = smoothstep(-.06 / max(d, .3), .06 / max(d, .3), sin(k * 9.)); vec3 f = mix(a, c, m); f = mix(vec3(1., .95, .74), f, smoothstep(0., 2.6, d)); gl_FragColor = vec4(f, 1.); }' })); strahl.position.set(0, 1.75, -3.2); s.add(strahl);
+  dazu([{ geo: G.cyl(1, 1, 64), color: '#e0644f', at: [0, -0.06, 0.1], scale: [2.6, 0.12, 1.9] }, { geo: G.cyl(1, 1, 64), color: '#fff0d2', at: [0, -0.045, 0.1], scale: [2.42, 0.12, 1.75] }, { geo: G.cyl(1, 1, 64), color: '#e0644f', at: [0, -0.03, 0.1], scale: [2.3, 0.12, 1.65] }]); dazu([kasten('#37a3a6', [0, -1.6, 0], [12, 3, 5])]);
+  const FA = { A: '#f2604c', B: '#3f8fd8', C: '#46b27c' }, L = Object.fromEntries(['A', 'B', 'C'].map((z) => { const g = new THREE.Group(), m = new THREE.Mesh(buchstabe(z), [new THREE.MeshPhongMaterial({ color: dunkel(FA[z]), specular: '#444444', shininess: 60 }), new THREE.MeshPhongMaterial({ color: dunkel(FA[z]).multiplyScalar(0.88), specular: '#333333', shininess: 40 })]); m.castShadow = true; g.add(m); s.add(g); return [z, g]; }));
+  const { hund, katze } = tiere(b); hund.root.scale.setScalar(0.98); katze.root.scale.setScalar(1.1);
+  const R = mulberry(4), kn = 150, konf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.034), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), kn), kd = Array.from({ length: kn }, (_, i) => { konf.setColorAt(i, new THREE.Color(['#f2604c', '#3f8fd8', '#46b27c', '#ffffff', '#8f7bff'][i % 5])); return { a: R() * 6.28, v: 1.2 + R() * 2.4, h: 2.6 + R() * 2.4, p: R() * 6, d: 3 + R() * 5, z: R() }; }), O = new THREE.Object3D(); konf.frustumCulled = false; s.add(konf);
+  cam.fov = 36; const E = opt.ende;
+  return { canvas: b.canvas, frei: b.frei, kopf: projiziere(b, katze.head, 0.45), bild(t) {
+    strahl.material.uniforms.w.value = t * 0.35; const X = { A: -0.58, B: 0.02, C: 0.6 };
+    for (const [i, z] of ['A', 'B', 'C'].entries()) {
+      const g = L[z]; let x = X[z], y = 1.42, sk = 0, dreh = 0, st = 1;
+      if (!E) { const d = t - opt.rufe[i], f = federn(d), so = S(t, opt.solo, opt.solo + 0.45); sk = 0.62 * f; g.visible = d > 0; dreh = Math.sin(t * 5 + i * 1.6) * 0.07 * Math.min(1, d * 2); y += 0.06 * Math.abs(Math.sin((t - opt.rufe[2]) * PI / 0.42 + i * 0.5)) * (t > opt.rufe[2] ? 1 - so : 0);
+        if (z === 'A') { x += 0.58 * so; sk *= 1 + 0.62 * federn(t - opt.solo) * so; y -= 0.16 * so; x += 0.007 * Math.sin(t * 34) * so; } else { sk *= 1 - so; y += so * 0.5; dreh += so * (i === 1 ? 1.4 : -1.4); } st = 1 - 0.25 * Math.exp(-Math.max(0, d) * 9) * Math.cos(d * 20); }
+      else if (z === 'A') { const w = S(t, E.weg, E.weg + 0.5); x = -2.2 * w; y = 1.24 + 0.35 * Math.sin(w * PI); sk = 1.0; dreh = 0.9 * w + 0.06 * Math.sin(t * 4); g.visible = w < 1; } else if (z === 'B') { const lug = S(t, E.lugt, E.lugt + 0.35), da = federn(t - E.neu) * (t > E.neu ? 1 : 0); x = 1.7 - 0.72 * lug * (1 - S(t, E.neu, E.neu + 0.2)) - 1.7 * S(t, E.neu, E.neu + 0.2); y = 1.24; sk = 0.8 + 0.16 * da; dreh = 0.35 * lug * (1 - S(t, E.neu, E.neu + 0.2)) + 0.06 * Math.sin(t * 4) * da; g.visible = t > E.lugt; } else g.visible = false;
+      g.position.set(x, y, 0); g.scale.set(sk * (2 - st), Math.max(0.001, sk * st), sk); g.rotation.set(0.04, Math.sin(t * 1.7 + i) * 0.16, dreh);
+    }
+    const froh = E ? S(t, E.neu, E.neu + 0.15) : 1 - S(t, opt.solo - 0.1, opt.solo + 0.3), hop = Math.abs(Math.sin(t * PI / 0.42)) * froh, q = opt.spricht ? opt.spricht(t) : [0, 0];
+    hund.root.position.set(-0.56, hop * 0.2, 0.75); hund.root.rotation.set(0, 0.24 + 0.1 * Math.sin(t * 5) * froh, 0.05 * Math.sin(t * PI / 0.42) * froh);
+    hund.pose({ ...HH.sitz, neck: 24, head: -8 * froh + (Math.sin(t * 16) * 2.4 - 1.8) * q[0], yaw: 14 - 14 * froh, roll: 9 * Math.sin(t * PI / 0.42) * froh, ohr: -0.6 * froh + 0.1, wag: 0.4 + froh, tail: 42, braue: 0.1 + 0.6 * (1 - froh), vl: [0.22, 0.15 * hop], vr: [0.24, 0.1 * hop] }, { t, blinz: bl(t, 1.45, 3.9, 6.2) });
+    katze.root.position.set(0.55, 0, 0.8); katze.root.rotation.y = -0.16; const blick = E ? 0 : S(t, opt.rufe[2], opt.rufe[2] + 0.3) * (1 - S(t, opt.solo + 0.1, opt.solo + 0.35)); katze.pose({ ...KK.sitz, neck: 6, head: -1 + (Math.sin(t * 16) * 2.4 - 1.8) * q[1], yaw: -34 * blick, roll: 0, lid: 0.42 + 0.14 * blick, ohr: 0.06, wag: 1 }, { t, blinz: bl(t, 0.9, 3.1, 5.4) });
+    const k0 = (E ? E.neu : opt.rufe[2]) + 0.02; konf.visible = t > k0; if (konf.visible) { const d = t - k0; for (let i = 0; i < kn; i++) { const k = kd[i], l = 1 - Math.exp(-d * 1.8); O.position.set(Math.cos(k.a) * k.v * l * 0.75, 1.5 + k.h * l * 0.55 - 0.62 * d * d * (0.5 + k.z * 0.5), -0.7 + k.z * 1.4 + Math.sin(k.a) * 0.3 * l); O.rotation.set(d * k.d + k.p, k.p, d * k.d * 0.7); O.updateMatrix(); konf.setMatrixAt(i, O.matrix); } konf.instanceMatrix.needsUpdate = true; }
+    cam.position.set(Math.sin(t * 0.7) * 0.1, 1.4, 5.75); cam.lookAt(0, 1.22, 0); cam.updateProjectionMatrix(); b.fertig();
+  } };
+}
+
+// Eine Figur bis zur Hüfte, wahlweise mit sitzenden Beinen
+function figur(b, { haar, haut = HAUT, hemd = '#7fa07c', beine = false, brille = false, dutt = false, jacke = false } = {}) {
+  const { dazu, mesh } = b, root = new THREE.Group(); b.s.add(root); const rumpf = new THREE.Group(); root.add(rumpf);
+  dazu([{ geo: G.caps(0.17, 0.2, 18), color: hemd, at: [0, 0.2, 0], scale: [1.06, 1, 0.82] }, { geo: G.cyl(0.055, 0.062, 14), color: haut, at: [0, 0.44, 0], scale: [1, 0.12, 1] }, { geo: G.torus(0.075, 0.018, 20), color: hemd, at: [0, 0.405, 0], rot: [PI / 2, 0, 0] }, ...(jacke ? [kasten('#f3e3c0', [0, 0.2, 0.139], [0.014, 0.36, 0.01]), { geo: G.torus(0.092, 0.03, 20), color: '#c98a4a', at: [0, 0.4, 0], rot: [PI / 2, 0, 0] }] : [])], rumpf);
+  const K = baueMenschKopf(mesh, { haut, ...(haar ? { haar } : {}) }), { kopf, augen, brauen, mund } = K; kopf.traverse((o) => { o.castShadow = o.receiveShadow = true; }); kopf.scale.setScalar(1.38); kopf.position.set(0, 0.63, 0.02); rumpf.add(kopf); mund.visible = false;
+  const bogen = (r, w, d) => { const m = mesh([{ geo: new THREE.TorusGeometry(r, 0.0046, 8, 20, PI * w), color: '#7d3f40', rot: [0, 0, d ? PI * (1 - w) / 2 : PI + PI * (1 - w) / 2] }]); m.position.set(0, d ? -0.083 : -0.052, 0.119); m.rotation.x = 0.28; kopf.add(m); return m; }, form = { froh: bogen(0.024, 0.8, false), sorge: bogen(0.018, 0.75, true) };
+  const lach = new THREE.Group(); lach.position.set(0, -0.056, 0.113); lach.rotation.x = 0.28; lach.add(mesh([{ geo: new THREE.SphereGeometry(1, 20, 10, 0, 6.3, PI / 2, PI / 2), color: '#8a3444', scale: [0.031, 0.034, 0.014] }, kugel('#e98a8a', [0, -0.021, 0.004], [0.016, 0.01, 0.009])])); kopf.add(lach); form.lach = lach; form.klein = mund;
+  if (dutt) kopf.add(mesh([kugel(haar, [0, 0.2, -0.05], [0.07, 0.064, 0.066])])); if (brille) kopf.add(mesh([1, -1].map((k) => ({ geo: G.torus(0.032, 0.0036, 26), color: '#3f3a55', at: [k * 0.055, -0.006, 0.137], rot: [0, k * 0.3, 0] })).concat([{ geo: G.caps(0.0032, 0.03, 6), color: '#3f3a55', at: [0, 0.0, 0.146], rot: [0, 0, PI / 2] }])));
+  const arme = [1, -1].map((k) => { const a = new THREE.Group(), u = new THREE.Group(); a.position.set(k * 0.18, 0.35, 0); u.position.y = -0.19; dazu([{ geo: G.caps(0.056, 0.16, 12), color: hemd, at: [0, -0.085, 0] }], a); dazu([{ geo: G.caps(0.05, 0.12, 12), color: hemd, at: [0, -0.07, 0] }, { geo: G.caps(0.034, 0.05, 10), color: haut, at: [0, -0.165, 0] }, kugel(haut, [0, -0.215, 0], [0.047, 0.055, 0.04]), kugel(haut, [k * -0.034, -0.195, 0.018], [0.018, 0.028, 0.018])], u); a.add(u); a.u = u; a.k = k; rumpf.add(a); return a; });
+  if (beine) dazu([1, -1].flatMap((k) => [{ geo: G.caps(0.08, 0.24, 12), color: beine, at: [k * 0.1, 0.03, 0.18], rot: [PI / 2, 0, 0] }, { geo: G.caps(0.066, 0.24, 12), color: beine, at: [k * 0.1, -0.17, 0.35] }, kugel('#f1e6d2', [k * 0.1, -0.35, 0.4], [0.07, 0.05, 0.11])]), root);
+  return { root, rumpf, kopf, arme,
+    // m: Mund, br: Brauen (+ besorgt, − streng), re/li: [vor, seitlich, Ellbogen vor, Ellbogen innen]
+    pose(t, { nod = 0, yaw = 0, roll = 0, m = 'klein', br = 0, gross = 1, zu = 0, re = [0.25, 0.14, 0.3, 0], li = [0.25, 0.14, 0.3, 0], atem = 1, beug = 0 }) {
+      const at = 0.5 - 0.5 * Math.cos(t * 2 * PI / (atem > 1.5 ? 1.5 : 3.6)); rumpf.scale.set(1 + 0.012 * at, 1 + 0.014 * at * Math.min(atem, 1.6), 1 + 0.02 * at); rumpf.rotation.x = beug; kopf.rotation.set(nod, yaw, roll);
+      augen.forEach((a) => { a.scale.set(gross, gross * Math.max(0.1, 1 - Math.max(zu, bl(t % 3.1, 1.3)) * 0.9), 1); }); brauen.forEach((x, i) => { x.rotation.z = (i ? 1 : -1) * (0.2 + br * 0.42); x.position.y = 0.036 + 0.007 * Math.abs(br); }); for (const [n, o] of Object.entries(form)) o.visible = n === m; mund.scale.set(0.011, 0.0045, 0.02);
+      arme.forEach((a) => { const q = a.k > 0 ? li : re; a.rotation.set(-q[0], 0, a.k * q[1]); a.u.rotation.set(-q[2], 0, a.k * -q[3]); });
+    } };
+}
+const hose = (b, p, f = '#4f5d86') => b.dazu([{ geo: G.caps(0.155, 0.04, 18), color: f, at: [0, 0.03, 0], scale: [1.08, 0.8, 0.82] }, ...[1, -1].map((k) => ({ geo: G.caps(0.085, 0.62, 14), color: f, at: [k * 0.085, -0.3, 0], scale: [1, 1, 1.05] }))], p);
+function wand(b, farbe, { boden = '#b98a66', leiste = '#fff3df', z = -1.15, streifen = true } = {}) {
+  const f = new THREE.Color(farbe), hell = '#' + f.clone().lerp(new THREE.Color('#ffffff'), 0.09).getHexString(); b.dazu([kasten(farbe, [0, 1, z], [8, 5, 0.1]), kasten(boden, [0, -0.62, 1], [8, 0.1, 5]), kasten(leiste, [0, -0.5, z + 0.07], [8, 0.16, 0.04])]); if (streifen) b.dazu(Array.from({ length: 14 }, (_, i) => kasten(hell, [-2.6 + i * 0.4, 1.1, z + 0.055], [0.2, 3.05, 0.008])));
+}
+const fenster = (b, x, y, z) => { const f = bildflaeche(300, 380, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#8fd0ee'); q.addColorStop(1, '#fdf0cf'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.9)'; for (const [a, c, r] of [[80, 120, 32], [115, 106, 42], [155, 122, 30], [215, 200, 26], [240, 194, 32]]) { g.beginPath(); g.arc(a, c, r, 0, 7); g.fill(); } g.fillStyle = '#7fb069'; g.beginPath(); g.ellipse(110, 400, 220, 90, 0, 0, 7); g.fill(); }, 0.52, 0.66); f.position.set(x, y, z + 0.01); b.s.add(f); b.dazu([[0, 0.35, 0.62, 0.05], [0, -0.35, 0.68, 0.06], [-0.285, 0, 0.05, 0.7], [0.285, 0, 0.05, 0.7], [0, 0, 0.03, 0.66]].map(([a, c, w, h]) => kasten('#fffaf0', [x + a, y + c, z + 0.03], [w, h, 0.05]))); };
+const pflanze = (b, x, y, z, k = 1) => b.dazu([{ geo: G.cyl(0.12, 0.09, 20), color: '#e0785a', at: [x, y + 0.09 * k, z], scale: [k, 0.2 * k, k] }, ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.4, n = 0.3 + (i % 3) * 0.16; return kugel(i % 2 ? '#4f9a63' : '#68b277', [x + Math.sin(a) * 0.12 * k * n * 2, y + (0.3 + 0.24 * (1 - n)) * k, z + Math.cos(a) * 0.09 * k], [0.045 * k, 0.17 * k, 0.03 * k], [Math.cos(a) * n, 0, -Math.sin(a) * n]); })]);
+const bild = (b, x, y, z, f1, f2) => b.dazu([kasten('#d9a866', [x, y, z], [0.36, 0.44, 0.03]), kasten(f1, [x, y, z + 0.012], [0.3, 0.38, 0.03]), kugel(f2, [x + 0.04, y + 0.05, z + 0.03], [0.07, 0.07, 0.01]), kugel(f2, [x - 0.02, y - 0.17, z + 0.025], [0.13, 0.07, 0.012])]);
+
+// Der Mensch im Zimmer. opt.was: gruebel, fehler, herz, buch, alarm, frage, freunde, hilfe
+export function baueMensch(B, HO, opt) {
+  const b = buehne(B, HO, '#cfe3ea', 0.07), { s, cam, dazu } = b, was = opt.was, F = { gruebel: '#8fb2c9', fehler: '#e3b07a', herz: '#d99aa0', buch: '#9cc0a2', alarm: '#8a96c4', frage: '#a99ccb', freunde: '#f0c070', hilfe: '#8cc3b6' }[was], z = -1.15;
+  licht(b, '#fbf6ff', '#d0a890', 2.35, 1.9); wand(b, F); if (was !== 'freunde') { fenster(b, -0.72, 0.98, z + 0.06); bild(b, 0.68, 1.02, z + 0.07, '#fdf1d8', { herz: '#e8776a', buch: '#5fa36c' }[was] || '#e8a04f'); pflanze(b, 0.82, -0.57, -0.7, 1.5); }
+  const m = figur(b), dabei = {}; let tisch = null;
+  if (['gruebel', 'fehler', 'buch'].includes(was)) tisch = dazu([kasten('#c99768', [0, 0.02, 0.42], [2.6, 0.05, 0.62]), kasten('#b28255', [0, -0.12, 0.7], [2.5, 0.22, 0.03])]); else hose(b, m.root);
+  if (was === 'buch') { dabei.buch = new THREE.Group(); dabei.buch.position.set(0, 0.07, 0.42); dazu([1, -1].flatMap((k) => [kasten('#c5584a', [k * 0.145, -0.012, 0], [0.3, 0.012, 0.36], [0, 0, k * 0.1]), kasten('#fffaf0', [k * 0.14, 0.006, 0], [0.27, 0.024, 0.33], [0, 0, k * 0.1])]).concat(Array.from({ length: 12 }, (_, i) => kasten('#a89f96', [(i % 2 ? 1 : -1) * 0.14, 0.024 + 0.0, -0.12 + (i >> 1) * 0.045], [0.19, 0.003, 0.009], [0, 0, (i % 2 ? 1 : -1) * 0.1]))), dabei.buch); s.add(dabei.buch); dabei.abc = Array.from({ length: 14 }, (_, i) => { const q = bildflaeche(80, 80, (g) => { g.font = '64px Titel'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ['#c5584a', '#3f6fa8', '#5b4a7c', '#2f7d62'][i % 4]; g.fillText('aebkmrstwohdgn'[i], 40, 44); }, 0.11, 0.11, { depthWrite: false }); s.add(q); return q; }); }
+  if (was === 'fehler') { dazu([kasten('#fffdf6', [0, 0.05, 0.42], [0.3, 0.006, 0.38], [0, 0.08, 0]), ...[0, 1, 2, 3, 4].map((i) => kasten('#b9b4c6', [-0.01, 0.055, 0.3 + i * 0.05], [0.2, 0.003, 0.01], [0, 0.08, 0]))]); }
+  if (was === 'herz') { const f = new THREE.Shape(); f.moveTo(0, -0.9); f.bezierCurveTo(-1.5, 0.2, -0.85, 1.25, 0, 0.5); f.bezierCurveTo(0.85, 1.25, 1.5, 0.2, 0, -0.9); const g = new THREE.ExtrudeGeometry(f, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.14, bevelSegments: 8, curveSegments: 24 }); g.translate(0, 0, -0.1); dabei.herz = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: dunkel('#ee3f4e'), emissive: dunkel('#8a1626'), shininess: 70 })); dabei.herz.position.set(0.05, 0.25, 0.23); m.rumpf.add(dabei.herz); }
+  if (was === 'freunde') { // draußen vor der Schule, zwei Freunde
+    dazu([kasten('#d98a5f', [0.2, 1.35, z + 0.02], [3.4, 2.0, 0.12]), ...[-0.75, -0.05, 0.65].flatMap((x) => [kasten('#fff6e4', [x, 1.45, z + 0.09], [0.44, 0.56, 0.03]), kasten('#9fd3ea', [x, 1.45, z + 0.105], [0.36, 0.48, 0.03]), kasten('#fff6e4', [x, 1.45, z + 0.12], [0.03, 0.48, 0.02])])]);
+    dabei.freunde = [[-0.5, '#6f8fd0', '#2f2a33', '#c98f68'], [0.52, '#c86f8f', '#d9a35a', '#f0c8a8']].map(([x, hemd, haar, haut], i) => { const f = figur(b, { hemd, haar, haut, dutt: !i }); f.root.position.set(x, -0.03, -0.38); f.root.rotation.y = x > 0 ? -0.45 : 0.45; hose(b, f.root, '#3f4a63'); return f; }); dazu([1, -1].map((k) => ({ geo: G.caps(0.018, 0.3, 8), color: '#e0a33e', at: [k * 0.105, 0.26, 0.135], rot: [0.1, 0, 0] })), m.rumpf); }
+  if (was === 'hilfe') { Object.assign(dabei, tiere(b)); dabei.hund.root.scale.setScalar(0.5); dabei.katze.root.scale.setScalar(0.56); dazu([kasten('#c99768', [0, -0.03, 0.5], [2.8, 0.06, 0.8]), kasten('#b28255', [0, -0.2, 0.88], [2.7, 0.3, 0.03])]); }
+  const brust = projiziere(b, m.rumpf, 0.24), kopfP = projiziere(b, m.kopf, 0.27);
+  return { canvas: b.canvas, frei: b.frei, kopf: kopfP, brust, bild(t, von) {
+    const d = t - von, w = Math.sin; let p = {};
+    if (was === 'gruebel') p = { nod: 0.16 + 0.03 * w(t * 2), yaw: 0.12 * w(t * 0.9), roll: -0.13, m: 'sorge', br: 0.9, li: [1.28, -0.2, 1.72, 0.32], re: [0.75, 0.05, 0.95, 0.75] };
+    if (was === 'fehler') p = { nod: 0.2 - 0.12 * S(d, 0.5, 0.8), yaw: 0.32 * w(d * 3.1), m: 'sorge', br: 1, gross: 1.12, re: [0.75, 0.0, 0.75, 0.5], li: [0.8, 0.02, 0.8, 0.5], atem: 2 };
+    if (was === 'herz') p = { nod: 0.1, yaw: 0.05 * w(t * 2), m: 'klein', br: 0.8, gross: 1.15, re: [0.55, 0.12, 1.5, 0.95], li: [0.2, 0.14, 0.25, 0], atem: 2 };
+    if (was === 'buch') p = { nod: 0.24 - 0.3 * S(d, 0.7, 1.2), yaw: 0.3 * S(d, 0.7, 1.3), roll: 0.08 * S(d, 0.7, 1.3), m: 'klein', br: 0.4, re: [0.85, 0.16, 0.6, 0.35], li: [0.85, 0.16, 0.6, 0.35] };
+    if (was === 'alarm') { const e = S(d, 0.2, 1.4); p = { nod: 0.05, yaw: 0.16 * w(t * 1.7) * (1 - e), roll: 0.02 * w(t * 9) * e, m: 'sorge', br: 0.6 + 0.4 * e, zu: e, re: [0.3 + 2.15 * e, 0.14 + 0.42 * e, 0.3 + 1.95 * e, 0.15 * e], li: [0.3 + 2.15 * e, 0.14 + 0.42 * e, 0.3 + 1.95 * e, 0.15 * e], atem: 2 }; }
+    if (was === 'frage') p = { nod: -0.05, yaw: 0.42 * w(d * 1.9), roll: 0.09 * w(d * 1.9), m: 'klein', br: 0.7, re: [0.45, 0.42, 1.25, -0.55], li: [0.45, 0.42, 1.25, -0.55] };
+    if (was === 'freunde') { const r = S(d, opt.still, opt.still + 0.7); p = { nod: -0.05 + 0.05 * w(t * 8) * (1 - r), yaw: 0.2 * w(t * 1.6) * (1 - r), m: r > 0.6 ? 'froh' : 'lach', br: 0.05 + 0.5 * r, zu: r > 0.6 ? 0 : 0.35, re: [0.5 + 0.1 * w(t * 7), 0.25, 1.2, -0.2], li: [0.25, 0.14, 0.4, 0] }; for (const [i, f] of dabei.freunde.entries()) f.pose(t + i, { nod: 0.05 * w(t * 8 + i * 2), roll: 0.06 * w(t * 3 + i), m: 'lach', zu: 0.45, br: 0, re: [0.4 + 0.15 * w(t * 6 + i), 0.3, 1.0, 0], li: [0.3, 0.2, 0.7, 0] }); }
+    if (was === 'hilfe') { const h = S(d, 0.15, 0.65); p = { nod: 0.04, yaw: 0.1 * w(t * 1.3), m: d > 0.9 ? 'froh' : 'klein', br: 0.35 * (1 - S(d, 0.9, 1.4)), re: [0.25 + 2.6 * h, 0.14 + 0.22 * h, 0.3 + 0.15 * h, 0], li: [0.7, 0.05, 0.8, 0.45] };
+      const k = S(d, 0.8, 1.5); dabei.hund.root.position.set(-0.72 + 0.41 * k, 0, 0.5); dabei.hund.root.rotation.y = 0.75 - 0.35 * k; dabei.hund.pose({ ...HH.sitz, neck: 26, head: -4, yaw: 14, roll: 8 * k, ohr: -0.4, wag: 1.1, tail: 45, braue: 0.2 }, { t, blinz: bl(d, 1.1, 2.6) }); dabei.katze.root.position.set(0.74 - 0.42 * k, 0, 0.5); dabei.katze.root.rotation.y = -0.5 + 0.3 * k; dabei.katze.pose({ ...KK.sitz, neck: 6, head: -2, yaw: -10, lid: 0.42, wag: 1, ohr: 0 }, { t, blinz: bl(d, 1.7) }); }
+    m.pose(t, p);
+    if (dabei.herz) { const ph = (t * 2.1) % 1, sch = Math.max(Math.exp(-ph * 9), 0.7 * Math.exp(-Math.max(0, ph - 0.28) * 11) * (ph > 0.28)); dabei.herz.scale.setScalar(0.078 * (1 + 0.34 * sch) * Math.min(1, 0.2 + d * 4)); }
+    if (dabei.abc) dabei.abc.forEach((q, i) => { const a = Math.max(0, d - 0.25 - i * 0.07), k = 1 - Math.exp(-a * 1.5); q.position.set((i % 2 ? 1 : -1) * (0.08 + 0.1 * (i % 3)) + Math.sin(a * 2 + i) * 0.16 * k + (i % 2 ? 0.2 : -0.2) * k, 0.1 + 0.72 * k * (0.6 + (i % 5) * 0.14), 0.44 + 0.1 * Math.cos(i)); q.rotation.z = Math.sin(a * 2.4 + i) * 0.5 * k; q.scale.setScalar(Math.min(1, a * 5) || 0.001); });
+    const nah = opt.nah ? S(d, opt.still, opt.still + 1.1) : 0, weit = was === 'freunde' ? 1.22 : was === 'hilfe' ? 1.14 : 1; cam.fov = 34; const e = 2.62 * weit * (1 - d * 0.012) * (1 - 0.28 * nah); cam.position.set(0.0, 0.66 - 0.06 * nah, e); cam.lookAt(0, (was === 'herz' ? 0.36 : was === 'hilfe' ? 0.46 : 0.5) - 0.2 * nah, 0); cam.updateProjectionMatrix(); b.fertig();
+  } };
+}
+
+// Vor der Haustür: die Hand geht zur Klinke und wieder zurück
+export function baueTuer(B, HO) {
+  const b = buehne(B, HO, '#d9c2a8', 0.1), { s, cam, dazu, leucht } = b; licht(b, '#f6efff', '#c39a84', 2.0, 1.55); wand(b, '#7f93b8'); const z = -1.05, x = 0.42;
+  dazu([kasten('#fff3df', [x, 0.42, z], [0.98, 1.98, 0.08]), kasten('#c5644e', [x, 0.4, z + 0.03], [0.82, 1.84, 0.07]), ...[0.86, 0.1].map((y) => kasten('#d97a62', [x, y, z + 0.066], [0.56, y > 0.5 ? 0.5 : 0.72, 0.02])), kasten('#8a7a5a', [0.42, -0.555, -0.7], [0.9, 0.02, 0.5])]); leucht([kasten('#fff0b8', [x, -0.53, z + 0.07], [0.8, 0.028, 0.02])]); const klinke = dazu([kugel('#f0c860', [0, 0, 0], [0.034, 0.034, 0.03]), { geo: G.caps(0.014, 0.1, 8), color: '#f0c860', at: [0.055, 0, 0.022], rot: [0, 0, PI / 2] }]); klinke.position.set(x - 0.31, 0.36, z + 0.1);
+  bild(b, -0.72, 1.0, -1.06, '#fdf1d8', '#5fa39a'); dazu([kasten('#a5744d', [-0.75, 0.42, -1.05], [0.6, 0.07, 0.05]), ...[-0.95, -0.75, -0.55].map((q) => kugel('#e8c98a', [q, 0.4, -1.0], [0.022, 0.022, 0.05])), { geo: G.caps(0.09, 0.42, 12), color: '#5f8a83', at: [-0.93, 0.08, -0.97], scale: [1, 1, 0.6] }, { geo: G.caps(0.07, 0.3, 12), color: '#d9a758', at: [-0.57, 0.14, -0.97], scale: [1, 1, 0.6] }]);
+  const m = figur(b, { hemd: '#4f7fae', jacke: true, beine: false }); hose(b, m.root); m.root.position.set(-0.27, 0, -0.42);
+  return { canvas: b.canvas, frei: b.frei, kopf: projiziere(b, m.kopf, 0.27), bild(t, von) {
+    const d = t - von, hin = S(d, 0.05, 0.6) * (1 - S(d, 1.05, 1.4)), weg = S(d, 1.3, 1.9); m.root.rotation.y = 1.95 - 1.75 * weg; m.root.position.x = -0.27 - 0.14 * weg; m.pose(t, { nod: 0.05 + 0.18 * weg, yaw: -0.5 * (1 - weg), m: 'sorge', br: 1, li: [0.25 + 1.2 * hin, 0.1, 0.35 - 0.2 * hin, 0], re: [0.25, 0.1, 0.35, 0], atem: 2 }); cam.fov = 36; cam.position.set(-0.16, 0.72, 2.75 - d * 0.03); cam.lookAt(-0.05, 0.42, -0.6); cam.updateProjectionMatrix(); b.fertig();
+  } };
+}
+
+// Zwei Sessel, ein Gespräch
+export function baueGespraech(B, HO) {
+  const b = buehne(B, HO, '#e8d3b5', 0.12), { s, cam, dazu, leucht } = b; licht(b, '#fff3e2', '#c39880', 1.9, 1.5, '#ffe3bd'); wand(b, '#7fae9f', { boden: '#a97a58' }); fenster(b, 0.05, 1.02, -1.09); bild(b, 0.72, 1.12, -1.08, '#fdf1d8', '#e8a04f'); pflanze(b, 0.0, -0.57, -0.75, 1.9); const warm = new THREE.PointLight(dunkel('#ffc47a'), 2.6, 4, 1.4); warm.position.set(-0.86, 1.05, -0.5); s.add(warm);
+  dazu([{ geo: G.cyl(0.012, 0.012, 8), color: '#8a6b4a', at: [-0.95, 0.2, -0.85], scale: [1, 1.5, 1] }]); leucht([{ geo: new THREE.CylinderGeometry(0.11, 0.18, 0.24, 24, 1, true), color: '#ffe2a0', at: [-0.95, 1.05, -0.85] }]); dazu([{ geo: G.cyl(1, 1, 44), color: '#e9cfa5', at: [0, -0.56, 0.3], scale: [1.25, 0.02, 0.8] }, { geo: G.cyl(1, 1, 30), color: '#c99768', at: [0, -0.2, 0.42], scale: [0.2, 0.03, 0.17] }, { geo: G.cyl(0.022, 0.03, 10), color: '#a5744d', at: [0, -0.38, 0.42], scale: [1, 0.36, 1] }, { geo: G.cyl(0.04, 0.034, 18), color: '#f3ecdd', at: [0.03, -0.14, 0.42], scale: [1, 0.09, 1] }]);
+  const sessel = (x, f, dreh) => { const g = new THREE.Group(); g.position.set(x, 0, 0); g.rotation.y = dreh; s.add(g); dazu([{ geo: G.caps(0.13, 0.36, 14), color: f, at: [0, -0.18, 0.08], rot: [0, 0, PI / 2], scale: [1.25, 1, 1.9] }, { geo: G.caps(0.2, 0.42, 16), color: f, at: [0, 0.2, -0.24], scale: [1.35, 1, 0.55] }, ...[1, -1].map((k) => ({ geo: G.caps(0.085, 0.3, 12), color: f, at: [k * 0.31, -0.05, 0.08], rot: [PI / 2, 0, 0] })), ...[1, -1].map((k) => ({ geo: G.cyl(0.025, 0.02, 8), color: '#7a563f', at: [k * 0.24, -0.46, 0.18], scale: [1, 0.22, 1] }))], g); return g; };
+  const g1 = sessel(-0.46, '#e0a24e', 0.62), g2 = sessel(0.46, '#c9705a', -0.62), m = figur(b, { beine: '#4f5d86' }), th = figur(b, { hemd: '#6b6fae', haar: '#4a3f46', haut: '#c98f68', beine: '#5a4a52', brille: true, dutt: true }); g1.add(m.root); g2.add(th.root); m.root.position.set(0, 0, -0.02); th.root.position.set(0, 0, -0.02); [m, th].forEach((f) => f.root.scale.setScalar(0.92));
+  dazu([kasten('#fff6df', [0.0, 0.13, 0.27], [0.17, 0.012, 0.22], [0.5, 0, 0]), kasten('#d9a758', [0.0, 0.12, 0.272], [0.19, 0.012, 0.24], [0.5, 0, 0])], th.rumpf);
+  const p1 = projiziere(b, m.kopf, 0.3), p2 = projiziere(b, th.rumpf, 0.2);
+  return { canvas: b.canvas, frei: b.frei, kopf: p1, ziel: p2, bild(t, von) {
+    const d = t - von, gut = S(d, 2.2, 3.6), w = Math.sin; m.pose(t, { nod: 0.12 - 0.14 * gut + 0.03 * w(t * 3), yaw: 0.25, m: gut > 0.6 ? 'froh' : 'klein', br: 0.8 * (1 - gut), re: [0.6 + 0.1 * w(t * 2.4), 0.1, 1.1 + 0.14 * w(t * 2.4 + 1), 0.3], li: [0.62, 0.05, 0.9, 0.5] }); th.pose(t + 1, { nod: 0.05 + 0.06 * Math.max(0, w(t * 2.6)), yaw: -0.25, m: 'froh', br: 0.15, re: [0.62, 0.04, 1.05, 0.5], li: [0.62, 0.04, 1.05, 0.5] });
+    cam.fov = 36; cam.position.set(0.05 * w(t * 0.4), 0.72, 4.15 - d * 0.04); cam.lookAt(0, 0.22, 0); cam.updateProjectionMatrix(); b.fertig();
+  } };
+}

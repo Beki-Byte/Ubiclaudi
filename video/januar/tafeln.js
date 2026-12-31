@@ -7,10 +7,11 @@ import app5 from './bilder/app-5.jpg';
 import app7 from './bilder/app-7.jpg';
 const BILDER = Object.fromEntries(Object.entries({ kGrusel, kBett, app1, app3, app5, app7 }).map(([n, s]) => { const i = new Image(); i.src = s; return [n, i]; }));
 window.bilderDa = () => Promise.all(Object.values(BILDER).map((i) => i.decode()));
+import { ABC } from '../abc/tafeln.js';
 const FEST = (g, o = {}) => { g.shadowColor = `rgba(12,10,20,${o.s ?? 0.45})`; g.shadowBlur = 40; g.shadowOffsetY = 12; }, OHNE = (g) => { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; };
 const brich = (g, s, b) => { const l = ['']; for (const x of s.split(' ')) { const n = `${l.at(-1)} ${x}`.trim(); if (g.measureText(n).width > b) l.push(x); else l[l.length - 1] = n; } return l; };
-export function zeichneExtra(g, x, t, { B, HO, um, weich, kopf }) {
-  const da = weich((t - x.a) * 6 + (x.a <= 0 ? 1 : 0)) * weich((x.e - t) * 6); g.globalAlpha = da; ART[x.art](g, x, t, { B, HO, um, weich, kopf, da });
+export function zeichneExtra(g, x, t, { B, HO, um, weich, kopf, raum }) {
+  const da = weich((t - x.a) * 6 + (x.a <= 0 || x.voll ? 1 : 0)) * (x.dran ? 1 : weich((x.e - t) * 6)); g.globalAlpha = da; ART[x.art](g, x, t, { B, HO, um, weich, kopf, da, raum });
 }
 const ART = {
   // Chat auf dem Handy. msgs: { t, ich, en, de, weg }, tipp: [[ab, Text], …] im Eingabefeld, punkte: [von, bis] = jemand schreibt
@@ -41,3 +42,4 @@ const ART = {
   // Ein ganzes Bild, langsam herangeholt
   bild(g, x, t, { B, HO }) { const i = BILDER[x.src], z = 1 + (t - x.a) * (x.zoom ?? 0.02), k = Math.max(B / i.width, HO / i.height) * z; g.globalAlpha = x.hart ? 1 : g.globalAlpha; g.fillStyle = '#161320'; g.fillRect(0, 0, B, HO); g.imageSmoothingQuality = 'high'; const w = i.width * k, h = i.height * k; g.drawImage(i, B / 2 - w * (x.fx ?? 0.5), HO / 2 - h * (x.fy ?? 0.5), w, h); },
 };
+Object.assign(ART, ABC);

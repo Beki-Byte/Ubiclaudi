@@ -4,8 +4,8 @@ import { G, merge, mulberry } from '../../src/world/shared.js';
 import { mesh as mesh0, pinsel, fell, baueHund, HALTUNG as HH } from '../../src/world/hundmodell.js';
 import { baueKatze, HALTUNG_K as KK } from '../../src/world/katzemodell.js';
 import { baueMenschKopf, HAUT, HEMD } from '../katze/menschkopf.js';
-const S = THREE.MathUtils.smoothstep, PI = Math.PI, dunkel = (h) => new THREE.Color(h).convertLinearToSRGB();
-function buehne(B, HO, grund, glut) {
+const S = THREE.MathUtils.smoothstep, PI = Math.PI; export const dunkel = (h) => new THREE.Color(h).convertLinearToSRGB();
+export function buehne(B, HO, grund, glut) {
   const gl = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setSize(B, HO, false); r.setClearColor(grund); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, B / HO, 0.05, 90), stoff = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const canvas = document.createElement('canvas'); canvas.width = B; canvas.height = HO; const g = canvas.getContext('2d');
@@ -17,10 +17,10 @@ function buehne(B, HO, grund, glut) {
     fertig() { s.updateMatrixWorld(); r.render(s, cam); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none'; g.drawImage(gl, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = glut; g.filter = `blur(${B / 42}px) contrast(1.35) brightness(.8)`; g.drawImage(gl, 0, 0); g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } };
 }
 // Fell ohne umgedrehte Rückseiten, damit es weich aussieht
-const weichesFell = () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); if (x.fragmentShader.includes('normal *= faceDirection;')) throw new Error('Fell'); }; return m; };
-const kasten = (color, at, scale, rot) => ({ geo: G.box(), color, at, scale, rot }), kugel = (color, at, scale, rot) => ({ geo: G.ball(20), color, at, scale, rot });
-const bildflaeche = (b, h, malen, w, ho, x = {}) => { const c = document.createElement('canvas'); c.width = b; c.height = h; malen(c.getContext('2d'), b, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, ho), new THREE.MeshBasicMaterial({ map: t, transparent: true, ...x })); };
-const bl = (t, ...z) => Math.max(0, ...z.map((a) => (t > a && t < a + 0.2 ? Math.sin((t - a) / 0.2 * PI) : 0)));
+export const weichesFell = () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); if (x.fragmentShader.includes('normal *= faceDirection;')) throw new Error('Fell'); }; return m; };
+export const kasten = (color, at, scale, rot) => ({ geo: G.box(), color, at, scale, rot }), kugel = (color, at, scale, rot) => ({ geo: G.ball(20), color, at, scale, rot });
+export const bildflaeche = (b, h, malen, w, ho, x = {}) => { const c = document.createElement('canvas'); c.width = b; c.height = h; malen(c.getContext('2d'), b, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, ho), new THREE.MeshBasicMaterial({ map: t, transparent: true, ...x })); };
+export const bl = (t, ...z) => Math.max(0, ...z.map((a) => (t > a && t < a + 0.2 ? Math.sin((t - a) / 0.2 * PI) : 0)));
 const BUNT = ['#ff6f91', '#ffc24d', '#5fd0c5', '#8f7bff', '#ff8f52', '#6fb7ff'], SCHLAG = 60 / 124;
 
 export function baueParty(B, HO) {

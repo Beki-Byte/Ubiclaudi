@@ -66,6 +66,20 @@ def ger(t, art, d=1.0):
     elif art == 'herz':
         q = t; ab = .62
         while q < t + d: n = int(.2 * R); s = np.arange(n) / R; x = np.sin(2 * np.pi * 62 * s) * np.exp(-s * 22); rein(x, q, .4, 0, .1); rein(x, q + .19, .28, 0, .1); q += ab; ab = max(.4, ab - .03)
+    elif art == 'herzschnell':
+        q = t
+        while q < t + d: n = int(.18 * R); s = np.arange(n) / R; x = np.sin(2 * np.pi * 66 * s) * np.exp(-s * 24); rein(x, q, .42, 0, .1); rein(x, q + .134, .3, 0, .1); q += 1 / 2.1
+    elif art in ('alarm', 'alarmleise', 'alarmaus'):   # weicher Zweiklang, kein schriller Ton
+        n = int(d * R); q = np.arange(n) / R; f = np.where((q * 2.6) % 2 < 1, 587.3, 440.0); f = np.convolve(np.pad(f, 600, 'edge'), np.ones(1201) / 1201, 'valid')[:n]; ph = 2 * np.pi * np.cumsum(f) / R; x = (np.sin(ph) + .28 * np.sin(2 * ph) + .1 * np.sin(3 * ph)) * (.55 + .45 * np.abs(np.sin(np.pi * 2.6 * q)) ** .6)
+        h = np.clip(q / .05, 0, 1) * np.clip((d - q) / (.9 if art == 'alarmaus' else .06), 0, 1); rein(x * h, t, .018 if art == 'alarmleise' else .05, 0, .5)
+    elif art == 'fanfare':
+        for j, m in enumerate((7, 7, 12, 16)): rein(ton(m2f(m + 12), .34, 7, (1, .6, .45, .3, .15)), t + (0, .14, .28, .42)[j], .075, -.2 + j * .13, .5)
+        for j in range(6): n = int(.05 * R); rein(band(n, 3000, 9000) * np.exp(-np.arange(n) / R * 90), t + j * .21, .05, .2, .2)
+    elif art == 'lachen':
+        for p, g in ((-.5, 1), (.5, 1.22)):
+            for j in range(5): f0 = 330 * g * (1.12 - j * .05); n = int(.1 * R); s = np.arange(n) / R; rein((np.sin(2 * np.pi * f0 * s) + .5 * np.sin(4 * np.pi * f0 * s) + .25 * np.sin(6 * np.pi * f0 * s)) * huell(n, 1.3), t + j * .15 + (.08 if p > 0 else 0), .035, p, .4)
+    elif art == 'sturm':
+        n = int(d * R); q = np.arange(n) / R; h = np.clip(q / .25, 0, 1); rein((band(n, 120, 520) * (.7 + .3 * np.sin(2 * np.pi * .7 * q)) * .9 + band(n, 1500, 6500) * .3) * h, t, .13, 0, .3); g = int(1.6 * R); s = np.arange(g) / R; rein(band(g, 40, 160) * np.exp(-s * 2.2) * np.clip(s / .05, 0, 1), t + .25, .3, .1, .4)
     elif art == 'grusel':
         for m in (-17, -11, -5, 1): rein(ton(m2f(m), 1.8, 1.8, (1, .5, .4, .3, .2)), t, .1, 0, .8)
     elif art in ('glanz', 'jubel'):
@@ -79,7 +93,7 @@ def satz(n):
 stimme = np.zeros((N, 2)); leiser = np.ones(N)
 for s in P['text']:
     if s.get('stimme'):
-        x = satz(s['stimme']); i = int(s['a'] * R); x = x[:max(0, N - i)]; p = {'H': .1, 'K': -.1}.get(s['w'], 0); stimme[i:i + len(x)] += np.stack([x * np.sqrt((1 - p) / 2), x * np.sqrt((1 + p) / 2)], 1) * 1.41 * 1.9; hall[i:i + len(x)] += x[:, None] * .1
+        x = satz(s['stimme']); i = int(s['a'] * R); x = x[:max(0, N - i)]; p = {'H': .1, 'K': -.1}.get(s.get('wer', s['w']), 0) * (.3 if s.get('wer') else 1); stimme[i:i + len(x)] += np.stack([x * np.sqrt((1 - p) / 2), x * np.sqrt((1 + p) / 2)], 1) * 1.41 * 1.9; hall[i:i + len(x)] += x[:, None] * .1
         leiser = np.minimum(leiser, 1 - .55 * np.clip((T - s['a'] + .25) / .25, 0, 1) * np.clip((s['a'] + len(x) / R + .3 - T) / .3, 0, 1))
     elif s['w'] == 'E': rein(summ(min(1.5, s['e'] - s['a'] - .3), [100, 96, 82] if not s.get('sinn') else [92, 88, 104, 96, 80]), s['a'], .27, .1, .35)
     elif s['w'] in 'HK':
@@ -89,9 +103,12 @@ for s in P['text']:
             t += len(o) * .05 + .045 + (.22 if o[-1] in '.!?…,' else 0)
 # Musik: Saiten, je nach Stimmung. Sie schweigt, solange er brummt und direkt vor den Pointen
 STILL = [(s['a'] - .25, s['e'] - .4) for s in P['text'] if s['w'] == 'E'] + [(s['a'], s['e']) for s in P['text'] if s['w'] == 'T' and s['en'] == '…']
-MU = dict(heiter=([0, 7, 12, 16, 14, 7, 11, 14, 9, 16, 12, 16, 5, 12, 9, 7], [.3, .3, .3, .3], .075, zupf), trocken=([0, 7, 3, 7, -2, 5, 2, 5, -4, 3, 0, 3, -5, 2, -1, 2], [.45, .45, .45, .9], .075, zupf), ruhe=([0, 7, 14, 16, -3, 4, 12, 16, -7, 0, 9, 12, -5, 2, 11, 14], [.65, .65, .65, .65], .06, saite), warm=([0, 7, 12, 16, 19, 16, 12, 7, 5, 9, 12, 17, 16, 12, 7, 4], [.52, .52, .52, 1.04], .07, saite))[P['stimmung']]
+MUS = dict(heiter=([0, 7, 12, 16, 14, 7, 11, 14, 9, 16, 12, 16, 5, 12, 9, 7], [.3, .3, .3, .3], .075, zupf), trocken=([0, 7, 3, 7, -2, 5, 2, 5, -4, 3, 0, 3, -5, 2, -1, 2], [.45, .45, .45, .9], .075, zupf), ruhe=([0, 7, 14, 16, -3, 4, 12, 16, -7, 0, 9, 12, -5, 2, 11, 14], [.65, .65, .65, .65], .06, saite), warm=([0, 7, 12, 16, 19, 16, 12, 7, 5, 9, 12, 17, 16, 12, 7, 4], [.52, .52, .52, 1.04], .07, saite), still=None)
+PLAN = P.get('musik') or [[0, P['stimmung']]]   # die Stimmung darf wechseln: [[ab, Name], …]
 t, i = 0.03, 0
 while t < L - .5:
+    MU = MUS[[n for a, n in PLAN if a <= t + .05][-1]]
+    if MU is None: t += .05; i = 0; continue
     if not any(a < t < b for a, b in STILL): rein(MU[3](MU[0][i % 16]), t, MU[2], -.25 + .5 * (i % 2), .7)
     t += MU[1][i % 4]; i += 1
 n = int(1.6 * R); ir = np.stack([z.standard_normal(n), z.standard_normal(n)], 1) * (np.exp(-np.arange(n) / R * 4.6))[:, None]; M = 1 << int(np.ceil(np.log2(N + n)))

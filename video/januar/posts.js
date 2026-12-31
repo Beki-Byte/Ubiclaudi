@@ -1,6 +1,7 @@
 // Alle kurzen Reels für Januar 2027. Zeiten in Sekunden, Uhrzeiten in UTC.
 // text: w = T Titel, H Hund, K Katze, E Er. shots: Kamera, Hund (h) und Katze (k) als Bahnen, siehe szene.js. ton: zusätzliche Geräusche.
 import { SAETZE } from './stimmen.js';
+import { A } from '../abc/a.js';
 const HERBST = '2026-10-10T15:58', WINTER = '2027-01-10T14:50', NACHT = '2027-01-10T19:30', MORGEN = '2026-10-11T07:10', klar = [0.72, -0.3], trueb = [-0.75, -0.1];
 const kx = -14.35, kz = 15.6, hx = -12.35, hz = 15.5, PX = -10.0, PZ = 11.9;
 const cam = (p, tt, tall) => ({ p, t: tt, tt, wide: tall * 1.9, tall });
@@ -156,5 +157,7 @@ export const POSTS = {
 const stueck = (id, i, von, bis, start) => ({ ...POSTS[id].shots[i], ...Object.fromEntries(['schnee', 'regen', 'schneeGrund', 'uhr', 'wetter'].map((n) => [n, POSTS[id].shots[i][n] ?? POSTS[id][n]])), von, bis, start, vonO: POSTS[id].shots[i].von });
 POSTS['01-31'] = { lang: 14.6, stimmung: 'heiter', uhr: HERBST, text: [T(0, 1.7, 'January,|in 14 seconds.', 'Der Januar in 14 Sekunden.', { y: 350 }), T(12.0, 14.6, 'Thank you|for staying.', 'Danke, dass du geblieben bist.', { y: 360 })],
   shots: [stueck('01-01', 0, 0, 1.7, 0), stueck('01-12', 0, 1.7, 3.3, 1), stueck('01-13', 0, 3.3, 5, 4.3), stueck('01-11', 0, 5, 6.7, 7.2), stueck('01-29', 1, 6.7, 8.2, 3.2), stueck('01-28', 0, 8.2, 9.9, 1.2), stueck('01-26', 3, 9.9, 11.7, 8.6), stueck('01-24', 12, 11.7, 14.6, 38.6)], ton: [[5, 'tuerauf'], [9.4, 'klirr'], [3.5, 'stoff'], [3.8, 'stoff'], [4.1, 'stoff'], [4.4, 'stoff']] };
+// The MentalABC
+POSTS['01-07'] = A;
 // Was für den ganzen Post gilt, gilt für jede Einstellung
 for (const p of Object.values(POSTS)) for (const e of p.shots) for (const n of ['schnee', 'regen', 'schneeGrund']) e[n] ??= p[n];

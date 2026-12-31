@@ -10,6 +10,9 @@ import { baueZimmer } from '../katze/zimmer.js';
 import { baueKueche } from './kueche.js';
 import { baueParty, baueBalkon } from '../silvester/szenen.js';
 import { zeichneExtra } from './tafeln.js';
+import { baueBuehne, baueMensch, baueTuer, baueGespraech } from '../abc/szenen.js';
+import { untertitel } from '../abc/tafeln.js';
+const ABC_RAUM = { buehne: baueBuehne, mensch: baueMensch, tuer: baueTuer, gespraech: baueGespraech };
 import { baueHund, HALTUNG as H, mischH, mesh, pinsel } from '../../src/world/hundmodell.js';
 import { POSES } from '../../src/world/camp.js';
 import { baueKatze, HALTUNG_K as K } from '../../src/world/katzemodell.js';
@@ -24,7 +27,7 @@ function bahn(k, t, G) {
   return p;
 }
 const zwinker = (t, s) => { const r = Math.floor(t / 2.9 + s), a = (r - s) * 2.9 + 0.5 + ((r * 7.31 + s * 3) % 1) * 1.7; return t > a && t < a + 0.18 ? Math.sin((t - a) / 0.18 * Math.PI) : 0; };
-const spricht = (t, wer) => { const s = post.text?.find((x) => x.w === wer && t >= x.a && t < x.a + dauer(x)); return !s ? 0 : s.takt ? Math.max(...s.takt.map(([a, b]) => weich((t - s.a - a) * 12) * weich((s.a + b - t) * 10))) : weich((t - s.a) * 9) * weich((s.a + dauer(s) - t) * 7); }, dauer = (x) => x.takt ? x.takt.at(-1)[1] + 0.05 : Math.min(x.e - x.a - 0.3, 0.3 + x.en.length * 0.056);
+const spricht = (t, wer) => { const s = post.text?.find((x) => (x.wer || x.w) === wer && t >= x.a && t < x.a + dauer(x)); return !s ? 0 : s.takt ? Math.max(...s.takt.map(([a, b]) => weich((t - s.a - a) * 12) * weich((s.a + b - t) * 10))) : weich((t - s.a) * 9) * weich((s.a + dauer(s) - t) * 7); }, dauer = (x) => x.takt ? x.takt.at(-1)[1] + 0.05 : Math.min(x.e - x.a - 0.3, 0.3 + x.en.length * 0.056);
 function tier(m, p, t, wer) {
   const q = spricht(t, wer); p = { ...p }; p.head += (Math.sin(t * 16) * 2.4 - 1.8) * q; p.y += Math.sin(t * (wer === 'K' ? 2.1 : 4.4)) * 0.0026 + (p.zu > 0.8 ? atem(t) * 0.012 : 0);
   if (p.lauf > 0.01) { const ph = t * 11.5; for (const [n, o] of [['vl', 0], ['hr', 0.25], ['vr', Math.PI], ['hl', Math.PI + 0.25]]) p[n] = [p[n][0] + Math.sin(ph + o) * (wer === 'K' ? 0.09 : 0.15) * p.lauf, Math.max(0, Math.cos(ph + o)) * 0.09 * p.lauf]; p.y += Math.abs(Math.sin(ph)) * 0.022 * p.lauf; }
@@ -51,7 +54,7 @@ async function welt() {
 }
 window.stell = async (id, nr) => {
   await Promise.all([document.fonts.load('80px Titel'), document.fonts.load('700 50px Lese'), document.fonts.load('600 40px Lese')]); post = POSTS[id]; HO = post.hoch || 1920; if (bild.height !== HO || bild.width !== B) { bild.width = B; bild.height = HO; } g.imageSmoothingQuality = 'high'; e = post.shots[nr]; e.jetzt = undefined; raum?.frei?.(); raum = null;
-  if (e.zimmer) { raum = e.zimmer === 'party' ? baueParty(innerWidth, innerHeight) : e.zimmer === 'balkon' ? baueBalkon(innerWidth, innerHeight, e.opt || {}) : e.zimmer === 'kueche' ? baueKueche(innerWidth, innerHeight, e.opt || {}) : baueZimmer(e.zimmer, innerWidth, innerHeight, e.opt || {}); return; }
+  if (e.zimmer) { raum = ABC_RAUM[e.zimmer] ? ABC_RAUM[e.zimmer](innerWidth, innerHeight, e.opt || {}) : e.zimmer === 'party' ? baueParty(innerWidth, innerHeight) : e.zimmer === 'balkon' ? baueBalkon(innerWidth, innerHeight, e.opt || {}) : e.zimmer === 'kueche' ? baueKueche(innerWidth, innerHeight, e.opt || {}) : baueZimmer(e.zimmer, innerWidth, innerHeight, e.opt || {}); return; }
   await welt(); Object.assign(w.VIEWS.heim, { pt: undefined }, e.kamera); w.clock(new Date((e.uhr || post.uhr) + 'Z').getTime()); w.inner(...(e.wetter || post.wetter || [0.72, -0.3])); w.act(e.mensch || 'stand'); w.person.setCoat('#a24c3c'); w.eye(0); w.st.zoom = 1; for (let i = 0; i < 16; i++) w.renderOnce(0.5);
 };
 window.schuss = (n, vor) => {
@@ -59,8 +62,8 @@ window.schuss = (n, vor) => {
   if (raum) { raum.bild(tt, e.vonO ?? e.von); g.drawImage(raum.canvas, 0, 0, B, HO); const r = g.createRadialGradient(B / 2, HO / 2, HO * 0.3, B / 2, HO / 2, HO * 0.62); r.addColorStop(0, 'rgba(12,10,26,0)'); r.addColorStop(1, 'rgba(12,10,26,.4)'); g.fillStyle = r; g.fillRect(0, 0, B, HO); }
   else { if (e.uhrLauf) w.clock(new Date((e.uhr || post.uhr) + 'Z').getTime() + e.uhrLauf(tt) * 60000); w.breathe(atem(tt)); w.st.zoom = 1 / (1 + (e.zoom ?? 0.01) * (t - e.von)); w.eye(e.auge && t >= e.auge[0] && t < e.auge[1] ? e.auge[2] || 0.5 : 0); if (post.folge) w.inner(...(e.wetter || post.wetter || [0.72, -0.3])); if (vor || !n) for (let i = 0; i < 6; i++) w.renderOnce(0.02); w.renderOnce(1 / FPS); g.drawImage(document.getElementById('c'), 0, 0, B, HO); }
   if (e.schnee) flocken(t, e.schnee); if (e.regen) regen(t); if (e.dunkel) { g.fillStyle = `rgba(14,12,28,${e.dunkel})`; g.fillRect(0, 0, B, HO); }
-  for (const x of post.extra || []) if (t >= x.a - 0.05 && t < x.e) { g.save(); zeichneExtra(g, x, t, { B, HO, um, weich, kopf }); g.restore(); }
-  for (const s of post.text || []) if (t >= s.a - 0.05 && t < s.e) ({ T: titel, E: brumm, H: blase, K: blase }[s.w])(s, t);
+  for (const x of post.extra || []) if (t >= x.a - (x.voll ? 1e-4 : 0.05) && t < x.e - (x.dran ? 1e-4 : 0)) { g.save(); zeichneExtra(g, x, t, { B, HO, um, weich, kopf, raum }); g.restore(); }
+  for (const s of post.text || []) if (t >= s.a - 0.05 && t < s.e) ({ T: titel, E: brumm, H: blase, K: blase, X: () => {}, U: (q, z) => untertitel(g, q, z, { B, weich, zeilen }) }[s.w])(s, t);
   if (post.folge && t >= post.folge[2]) karte(t);
   const aus = Math.min(1, um(t, post.lang - 0.25, post.lang - 0.02)) * (post.aus || 0); if (aus) { g.fillStyle = `rgba(20,15,20,${aus})`; g.fillRect(0, 0, B, HO); }
   return bild.toDataURL('image/jpeg', 0.95);
