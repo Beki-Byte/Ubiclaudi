@@ -10,15 +10,15 @@ const D = (n) => STIMMEN[n].d, raum = (zimmer, opt = {}) => ({ zimmer, opt }), w
 const block = (dauer, bild, tu) => { const von = r2(t), bis = r2(t + dauer); shots.push({ von, bis, ...(typeof bild === 'function' ? bild(von) : bild) }); tu?.(von, bis); t = bis; };
 const titel = (a, e, en, de, x = {}) => text.push({ w: 'T', a, e, en, de, y: 330, gr: 104, ...x });
 
-// Intro: fröhlich, die Buchstaben ploppen beim Sprechen auf
-{ const a = 0.16, [v0] = STIMMEN.intro.t, L = v0[1], rufe = [0.42, 0.58, 0.71].map((k) => a + L * k), solo = a + L + 0.55, fuer = solo + 0.12, ende = fuer + D('fuer') + 0.5, offen = (n, von) => { const q = STIMMEN[n]; return (z) => (z > von + 0.04 && z < von + q.d - 0.08 ? 1 : 0); }, hu = offen('intro', a), ka = offen('fuer', fuer);
-  block(ende, raum('buehne', { rufe, solo, spricht: (z) => [hu(z), ka(z)] }), () => {
-    sag('intro', '', a, { w: 'X' }); sag('fuer', '', fuer, { w: 'X' }); titel(0, solo - 0.02, 'The Mental ABC', 'Das Mental-ABC', { y: 270, gr: 128 }); titel(solo + 0.05, ende, 'A is for Anxiety', 'A wie Anxiety (Angst)', { y: 250, gr: 124 }); ton.push([0.02, 'fanfare'], ...rufe.map((z) => [z, 'plopp']), [rufe[2] + 0.05, 'jubel'], [solo, 'plumps']); musik.push([0, 'heiter']); }); }
-
-// Hook: der Alarm klingelt, aber da ist nichts
-block(D('hook1') + 0.45, wiese(HUND, { h: [[0, { ...HS, ohr: 0.5, braue: 1.1, yaw: -26, sx: -0.5 }], [t + 1.0, { yaw: 28, sx: 0.6 }, 0.3], [t + 2.0, { yaw: -22, sx: -0.5 }, 0.3], [t + 2.9, { yaw: 12, sx: 0, roll: 8 }, 0.35]], zoom: 0.02 }), (a, b) => { sag('hook1', 'Stell dir vor, der Alarm in deinem Körper klingelt … die ganze Zeit.', a + 0.25); extra.push({ art: 'alarm', a: a + 0.05, e: b, wer: 'H', dran: true }); ton.push([a + 0.05, 'alarm', b - a]); musik.push([a, 'still']); });
+// Hook zuerst: der Alarm klingelt, aber da ist nichts
+block(D('hook1') + 0.45, wiese(HUND, { h: [[0, { ...HS, ohr: 0.5, braue: 1.1, yaw: -26, sx: -0.5 }], [t + 1.0, { yaw: 28, sx: 0.6 }, 0.3], [t + 2.0, { yaw: -22, sx: -0.5 }, 0.3], [t + 2.9, { yaw: 12, sx: 0, roll: 8 }, 0.35]], zoom: 0.02 }), (a, b) => { sag('hook1', 'Stell dir vor, der Alarm in deinem Körper klingelt … die ganze Zeit.', a + 0.08); extra.push({ art: 'alarm', a, voll: true, e: b, wer: 'H', dran: true }); ton.push([a, 'alarm', b - a]); musik.push([a, 'still']); });
 block(D('hook2') + 0.75, wiese(WEIT, { h: [[0, { ...HS, r: 0.3, ohr: 0.4, yaw: 20 }]] }), (a, b) => { sag('hook2', 'Aber da ist gar keine Gefahr.', a + 0.35); extra.push({ art: 'alarm', a, voll: true, e: b, wer: 'H', dran: true, gross: 0.42, schein: 0, hoch: 6 }); ton.push([a, 'alarmleise', b - a]); });
 block(D('hook3') + 0.5, wiese(HUND, { h: [[0, { ...HS, ohr: 0.6, braue: 1.2, roll: 9, head: 4 }]], zoom: 0.03 }), (a, b) => { sag('hook3', 'So kann sich Anxiety anfühlen.', a + 0.15); extra.push({ art: 'alarm', a, voll: true, e: b, wer: 'H' }); ton.push([a, 'alarm', b - a]); });
+
+// Intro: fröhlich, die Buchstaben ploppen beim Sprechen auf
+{ const s0 = t, a = s0 + 0.16, [v0] = STIMMEN.intro.t, L = v0[1], rufe = [0.42, 0.58, 0.71].map((k) => a + L * k), solo = a + L + 0.55, fuer = solo + 0.12, ende = fuer + D('fuer') + 0.5, offen = (n, von) => { const q = STIMMEN[n]; return (z) => (z > von + 0.04 && z < von + q.d - 0.08 ? 1 : 0); }, hu = offen('intro', a), ka = offen('fuer', fuer);
+  block(ende - s0, raum('buehne', { rufe, solo, spricht: (z) => [hu(z), ka(z)] }), () => {
+    sag('intro', '', a, { w: 'X' }); sag('fuer', '', fuer, { w: 'X' }); titel(s0, solo - 0.02, 'The Mental ABC', 'Das Mental-ABC', { y: 270, gr: 128 }); titel(solo + 0.05, ende, 'A is for Anxiety', 'A wie Anxiety (Angst)', { y: 250, gr: 124 }); ton.push([s0 + 0.02, 'fanfare'], ...rufe.map((z) => [z, 'plopp']), [rufe[2] + 0.05, 'jubel'], [solo, 'plumps']); musik.push([s0, 'heiter']); }); }
 
 // 1. Was ist das?
 block(D('n1') + 0.55, (a) => wiese(HUND, { h: [[0, { ...HS, ohr: -0.1, wag: 0.3 }], [a + 0.55, { ohr: -0.7, braue: 1, yaw: 30, sx: 0.7, wag: 0 }, 0.12], [a + 2.0, { ohr: -0.1, braue: 0.2, yaw: 0, sx: 0, wag: 0.7, roll: 6 }, 0.4]] }), (a, b) => { sag('n1', 'Angst an sich ist normal. Sie beschützt uns.', a + 0.2); extra.push({ art: 'alarm', a: a + 0.5, e: b, wer: 'H', gross: 0.8, schein: 0.5, an: (z) => (z < a + 1.9 ? 1 : 0) }); ton.push([a + 0.45, 'rascheln'], [a + 0.55, 'alarm', 1.35], [a + 2.3, 'glanz']); musik.push([a, 'ruhe']); });
